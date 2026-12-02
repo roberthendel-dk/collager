@@ -353,7 +353,7 @@ function collagePanel() {
   const P = A.P, st = P.style, m = Math.min(W(), H());
   const out = [];
   out.push(section('c-fmt', 'Collage', [
-    row('Format', el('button', { type: 'button', class: 'fmtval', title: 'Ændr format', onclick: openFormat }, el('span', {}, fmtLabel()), el('span', { class: 'chev', html: '›' }))),
+    el('div', { class: 'row' }, el('button', { type: 'button', class: 'fmtval', title: 'Ændr format', 'aria-label': 'Format: ' + fmtLabel() + '. Klik for at ændre.', onclick: openFormat }, fmtIcon(18, 14), el('span', { class: 'lbl' }, el('span', { class: 'muted' }, 'Format  '), fmtLabel()), el('span', { class: 'chev', html: '›' }))),
     row('Ydre margen', ...lenRange(() => st.margin, v => { st.margin = v; }, m * 0.25)),
     row('Billedafstand', ...lenRange(() => st.gap, v => { st.gap = v; }, m * 0.1)),
     row('Hjørneradius', ...lenRange(() => st.radius, v => { st.radius = v; }, m * 0.15)),
@@ -674,11 +674,16 @@ function pickImage(cb, o = {}) {
 // ---------- Format ----------
 const RATIOS = [['1:1', 1, 1], ['4:5', 4, 5], ['5:4', 5, 4], ['9:16', 9, 16], ['16:9', 16, 9], ['3:2', 3, 2], ['2:3', 2, 3], ['4:3', 4, 3], ['3:4', 3, 4], ['21:9', 21, 9]];
 const PAPER = [['A3', 297, 420], ['A4', 210, 297], ['A5', 148, 210]];
+// Lille proportional illustration af formatet
+function fmtIcon(bw = 18, bh = 14, f = A.P.format) {
+  const s = Math.min(bw / f.w, bh / f.h), w = Math.max(3, Math.round(f.w * s)), h = Math.max(3, Math.round(f.h * s));
+  return el('span', { class: 'fmticon', style: `width:${bw}px;height:${bh}px`, 'aria-hidden': 'true' }, el('span', { style: `width:${w}px;height:${h}px` }));
+}
 function fmtLabel(f = A.P.format) {
   if (f.unit === 'mm' && f.mmW) return `${f.label ? f.label + ' · ' : ''}${round(f.mmW, 1)} × ${round(f.mmH, 1)} mm · ${f.ppi} PPI`;
   return `${f.label ? f.label + ' · ' : ''}${f.w} × ${f.h} px`;
 }
-function updateFormatLabel() { $('#fmtlabel').textContent = fmtLabel(); $('#dimlabel').textContent = `${W()} × ${H()} px${A.P.format.unit === 'mm' ? ` · ${round(A.P.format.mmW, 1)} × ${round(A.P.format.mmH, 1)} mm` : ''}`; }
+function updateFormatLabel() { $('#fmtlabel').textContent = fmtLabel(); const fb = $('.fmtbtn i[data-ic], .fmtbtn .fmticon'); if (fb) fb.replaceWith(fmtIcon(16, 14)); $('#dimlabel').textContent = `${W()} × ${H()} px${A.P.format.unit === 'mm' ? ` · ${round(A.P.format.mmW, 1)} × ${round(A.P.format.mmH, 1)} mm` : ''}`; }
 function setFormat(f) {
   const P = A.P, rx = f.w / P.format.w, ry = f.h / P.format.h, s = Math.sqrt(rx * ry);
   if (Math.abs(rx - 1) > 1e-9 || Math.abs(ry - 1) > 1e-9) {

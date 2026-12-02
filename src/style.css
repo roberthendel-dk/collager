@@ -115,8 +115,13 @@ input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 
 .bigbtn:hover { background: var(--acc); color: var(--accTx); }
 
 /* Formatknap i Collage-panelet */
-.fmtval { flex: 1; min-width: 0; height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 3px; background: var(--in); color: var(--tx); cursor: pointer; text-align: left; font-variant-numeric: tabular-nums; }
-.fmtval span:first-child { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fmtval { flex: 1; width: 100%; height: 30px !important; min-width: 0; height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 3px; background: var(--in); color: var(--tx); cursor: pointer; text-align: left; font-variant-numeric: tabular-nums; }
+.fmticon { flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.fmticon > span { display: block; border: 1.5px solid currentColor; border-radius: 1.5px; }
+.fmtval .fmticon { color: var(--tx2); }
+.fmtval:hover .fmticon { color: var(--acc); }
+.fmtval span.lbl .muted { color: var(--tx2); white-space: pre; }
+.fmtval span.lbl { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fmtval .chev { color: var(--tx3); font-size: 15px; line-height: 1; }
 .fmtval:hover { border-color: var(--acc); }
 .fmtval:hover .chev { color: var(--acc); }
