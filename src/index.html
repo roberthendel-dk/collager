@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<title>Collage</title>
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><b>Collage</b><span>Udviklet af RH · Version <span id="ver"></span></span></div>
+    <div class="tb">
+      <button data-act="new" title="Nyt projekt"><i data-ic="new"></i><span>Nyt</span></button>
+      <button data-act="open" title="Åbn projekt (Cmd/Ctrl+O)"><i data-ic="open"></i><span>Åbn</span></button>
+      <button data-act="save" title="Gem projekt (Cmd/Ctrl+S)"><i data-ic="save"></i><span>Gem</span></button>
+      <button data-act="savecopy" title="Gem en kopi af projektet" class="narrow"><i data-ic="copy"></i></button>
+      <span class="sep"></span>
+      <button data-act="undo" title="Fortryd (Cmd/Ctrl+Z)"><i data-ic="undo"></i></button>
+      <button data-act="redo" title="Gentag (Cmd/Ctrl+Shift+Z)"><i data-ic="redo"></i></button>
+      <span class="sep"></span>
+      <button data-act="format" title="Format og dimensioner" class="fmtbtn"><i data-ic="format"></i><span id="fmtlabel">Format</span></button>
+    </div>
+    <div class="tb right">
+      <span id="savestate" title="Automatisk lagring i browseren erstatter ikke en gemt projektfil."></span>
+      <button data-act="theme" title="Lys/mørk tilstand"><i data-ic="theme"></i></button>
+      <button data-act="help" title="Hjælp og tastaturgenveje"><i data-ic="help"></i></button>
+      <button data-act="export" class="primary" title="Eksportér"><i data-ic="export"></i><span>Eksportér</span></button>
+    </div>
+  </header>
+  <main id="main">
+    <aside id="left" class="panel" aria-label="Collagetyper og billeder"></aside>
+    <section id="center">
+      <div id="viewport" tabindex="0" aria-label="Arbejdsområde">
+        <canvas id="cv"></canvas>
+        <svg id="ov" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="dropmsg">Slip billederne for at importere</div>
+        <div id="empty" class="hidden">
+          <p>Træk billeder hertil, eller</p>
+          <button data-act="import" class="primary">Vælg billeder …</button>
+          <p class="muted">JPEG, PNG og WebP · TIFF og HEIC, hvor browseren understøtter det</p>
+        </div>
+      </div>
+      <div id="viewbar">
+        <button data-act="toggleLeft" title="Vis/skjul venstre panel"><i data-ic="pleft"></i></button>
+        <span class="sep"></span>
+        <button data-act="zoomOut" title="Zoom ud"><i data-ic="minus"></i></button>
+        <span id="zoomlabel">100 %</span>
+        <button data-act="zoomIn" title="Zoom ind"><i data-ic="plus"></i></button>
+        <button data-act="fit" title="Tilpas til arbejdsområdet (Cmd/Ctrl+0)">Tilpas</button>
+        <button data-act="z100" title="Vis i 100 procent (Cmd/Ctrl+1)">100 %</button>
+        <span class="sep"></span>
+        <button data-act="guides" title="Hjælpelinjer" class="tgl"><i data-ic="guides"></i></button>
+        <button data-act="snap" title="Magnetisk placering" class="tgl"><i data-ic="magnet"></i></button>
+        <button data-act="fullscreen" title="Fuldskærm"><i data-ic="full"></i></button>
+        <span class="grow"></span>
+        <span id="dimlabel"></span>
+        <span class="sep"></span>
+        <button data-act="toggleRight" title="Vis/skjul højre panel"><i data-ic="pright"></i></button>
+      </div>
+    </section>
+    <aside id="right" class="panel" aria-label="Egenskaber">
+      <div id="props"></div>
+      <div id="layers"></div>
+    </aside>
+  </main>
+  <nav id="mobilebar">
+    <button data-act="mLeft"><i data-ic="grid"></i><span>Layout</span></button>
+    <button data-act="import"><i data-ic="image"></i><span>Billeder</span></button>
+    <button data-act="mRight"><i data-ic="sliders"></i><span>Egenskaber</span></button>
+    <button data-act="export"><i data-ic="export"></i><span>Eksportér</span></button>
+  </nav>
+  <div id="scrim"></div>
+  <div id="modal" class="hidden" role="dialog" aria-modal="true"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="busy" class="hidden"><div><span class="spin"></span><span id="busytext">Arbejder …</span></div></div>
+  <input type="file" id="fileImg" accept="image/*,.heic,.heif,.tif,.tiff" multiple hidden>
+  <input type="file" id="fileProj" accept=".collage,.json,application/json,application/octet-stream" hidden>
+  <input type="file" id="fileTpl" accept=".collageskabelon,.collage,.json" hidden>
+</div>
+<script>
+/*PDFLIB*/
+</script>
+<script>
+/*JS*/
+</script>
+</body>
+</html>
