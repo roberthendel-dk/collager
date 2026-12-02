@@ -314,7 +314,7 @@ async def t_pip(t):
     L2 = await t.ev("window.__collage.A.P.layers.at(-1)")
     ok(L2['img'] == L['img'] and L2['t']['zoom'] == 2, 'billede/indstillinger mistet ved formskift')
     for i in (1, 2):  # "+ Billede i billede" lægger nye lag oven på
-        await t.pg.click('button.bigbtn'); await t.pg.click(f'#modal .pick .li:nth-child({i})')
+        await t.pg.click('button.bigbtn:has-text("Billede i billede")'); await t.pg.click(f'#modal .pick .li:nth-child({i})')
     n = await t.ev('window.__collage.A.P.layers.length')
     ok(n == 3, n)
     order0 = await t.ev('window.__collage.A.P.layers.map(l=>l.id)')

@@ -184,14 +184,14 @@ function renderLeft() {
   const left = $('#left'), st = left.scrollTop;
   left.replaceChildren();
   const nImgs = STORE.images.size, cur = A.P.layout.id;
-  // 1. Billede i billede
+  // 1. Billeder
+  left.append(section('lib', `Billeder${nImgs ? ' (' + nImgs + ')' : ''}`, libraryBody()));
+  // 2. Billede i billede
   const pipThumbs = el('div', { class: 'thumbs' });
   for (const [k, name] of PIP) pipThumbs.append(el('button', { class: 'lt', title: name, 'aria-label': name, type: 'button', html: `<svg viewBox="0 0 60 40">${PIP_SVG[k]}</svg>`, onclick: () => applyPip(k) }));
   left.append(section('pip', 'Billede i billede', [
     el('button', { class: 'bigbtn', type: 'button', onclick: () => addPipQuick() }, '+ Billede i billede'), pipThumbs,
   ], { cls: 'pip' }));
-  // 2. Billeder
-  left.append(section('lib', `Billeder${nImgs ? ' (' + nImgs + ')' : ''}`, libraryBody()));
   // 3. Traditionelle
   const trad = [];
   const groups = [[2, 'To billeder'], [3, 'Tre billeder'], [4, 'Fire billeder'], [5, 'Flere billeder']];
@@ -273,7 +273,7 @@ function libraryBody() {
     grid.append(it);
   }
   const unusedN = list.filter(r => !used.get(r.id)).length;
-  return [imp, tools, grid, el('div', { class: 'libinfo' }, list.length ? `${list.length} billeder · ${unusedN} ubrugte. Klik for at indsætte i det valgte felt, eller træk et billede ind.` : 'Ingen billeder endnu. Træk filer ind, vælg Importér, eller indsæt fra udklipsholderen.'),
+  return [imp, tools, grid, el('div', { class: 'libinfo' }, list.length ? `${list.length} billede${list.length === 1 ? '' : 'r'} · ${unusedN} ubrugt${unusedN === 1 ? '' : 'e'}. Klik for at indsætte i det valgte felt, eller træk et billede ind.` : 'Ingen billeder endnu. Træk filer ind, vælg Importér, eller indsæt fra udklipsholderen.'),
     unusedN ? el('div', { class: 'btns' }, btn('Fjern ubrugte', () => { for (const r of list) if (!used.get(r.id)) STORE.remove(r.id); changed(); toast('Ubrugte billeder er fjernet fra biblioteket.'); })) : null];
 }
 function useLibraryImage(id) {

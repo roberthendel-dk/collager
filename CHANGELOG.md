@@ -31,6 +31,7 @@ Første udgave af Collage som selvstændigt værktøj.
 - Forstørret detalje, der peger på et sted i billedet, med markering og forbindelseslinje.
 - Ny collagetype rydder de gamle lag.
 - Gem spørger om projektnavn første gang.
+- Billeder ligger nu øverst i venstre panel og Billede i billede lige under (afviger bevidst fra kravspecifikationens rækkefølge).
 
 ### Ikke implementeret (forberedt i arkitekturen)
 - Frit krydsende skillelinjer og linjer med fælles knudepunkter. Maskemotoren arbejder allerede med vilkårlige konvekse polygoner og linjer gennem to punkter. Træet skal erstattes af en planar graf for at understøtte det.
