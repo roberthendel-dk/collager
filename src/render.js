@@ -121,6 +121,7 @@ const R = (() => {
     if (!transparent) dl.push({ t: 'rect', x: -bleed, y: -bleed, w: W + 2 * bleed, h: H + 2 * bleed, fill: col(st.bg) });
     const lay = G.computeLayout(P.layout.tree, W, H, { margin: st.margin, gap: st.gap, bleed });
     const leafIds = G.leaves(P.layout.tree).map(l => l.id);
+    const cellImgs = [];
     const overlap = P.layout.ba === 'overlap';
     let frameAll = lay.R;
     if (overlap && bleed > 0 && st.margin <= 0) frameAll = { x: -bleed, y: -bleed, w: W + 2 * bleed, h: H + 2 * bleed };
@@ -134,6 +135,7 @@ const R = (() => {
       const m = G.imageMatrix(F, info.w, info.h, t);
       const adj = gray ? { ...(t.adj || {}), bw: true } : t.adj;
       dl.push({ t: 'img', key: 'cell:' + c.id, img: t.img, m, clip, opacity: 1, adj, opaque: t.fit !== 'fit' });
+      cellImgs.push({ raw: c.raw, img: t.img, m, adj });
     }
     // Skillelinjer
     for (const d of lay.dividers) {
@@ -156,13 +158,31 @@ const R = (() => {
       if (L.type === 'image') {
         const clipLocal = G.shapePath(L.shape, L.w, L.h, L.radius || 0);
         const clip = G.txPath(clipLocal, base);
-        const info = L.img && o.imgInfo(L.img);
         const sh = L.shadow && L.shadow.on ? { ...L.shadow, color: col(L.shadow.color) } : null;
-        if (info) {
+        if (L.detail) {
+          // Forstørret detalje: viser det billede, der ligger under markeringen, forstørret k gange
+          const D = L.detail, k = Math.max(1.01, D.k || 3);
+          const src = cellImgs.find(c => G.pointInPoly({ x: D.x, y: D.y }, c.raw));
+          const mw = L.w / k, mh = L.h / k, s = Math.min(L.w, L.h) / 2;
+          const lw = (L.border && L.border.width > 0 ? L.border.width : Math.round(Math.min(W, H) * 0.004)) * 0.6;
+          const lc = col(L.border && L.border.width > 0 ? L.border.color : '#ffffff');
+          if (D.line !== false) {
+            const dx = L.x - D.x, dy = L.y - D.y, dist = Math.hypot(dx, dy) || 1, r0 = Math.min(mw, mh) / 2;
+            if (dist > s + r0) dl.push({ t: 'path', key: 'detl:' + L.id, d: [['M', D.x + dx / dist * r0, D.y + dy / dist * r0], ['L', L.x - dx / dist * s, L.y - dy / dist * s]], stroke: lc, strokeW: lw, strokeOp: op });
+          }
+          if (D.marker !== false) dl.push({ t: 'path', key: 'detm:' + L.id, d: G.txPath(G.shapePath(L.shape, mw, mh, (L.radius || 0) / k), M.mul(M.t(D.x, D.y), M.r((L.rot || 0) * Math.PI / 180))), stroke: lc, strokeW: lw, strokeOp: op });
+          if (src) {
+            const m = M.chain(M.t(L.x, L.y), M.s(k), M.t(-D.x, -D.y), src.m);
+            const adj = gray ? { ...(src.adj || {}), bw: true } : src.adj;
+            dl.push({ t: 'img', key: 'layer:' + L.id, img: src.img, m, clip, opacity: op, adj, shadow: sh, opaque: false });
+          } else if (o.preview) dl.push({ t: 'ph', key: 'layer:' + L.id, clip, shadow: sh });
+        }
+        const info = !L.detail && L.img && o.imgInfo(L.img);
+        if (L.detail) { /* tegnet ovenfor */ } else if (info) {
           const m = M.mul(base, G.imageMatrix(imageFrame(L), info.w, info.h, L.t));
           const adj = gray ? { ...(L.t.adj || {}), bw: true } : L.t.adj;
           dl.push({ t: 'img', key: 'layer:' + L.id, img: L.img, m, clip, opacity: op, adj, shadow: sh, opaque: L.t.fit !== 'fit' });
-        } else if (o.preview) dl.push({ t: 'ph', key: 'layer:' + L.id, clip, shadow: sh });
+        } else if (o.preview && !L.detail) dl.push({ t: 'ph', key: 'layer:' + L.id, clip, shadow: sh });
         const bw = L.border ? L.border.width : 0;
         if (bw > 0 && L.border.opacity > 0) {
           const bp = G.txPath(G.shapePath(L.shape, Math.max(1, L.w - bw), Math.max(1, L.h - bw), Math.max(0, (L.radius || 0) - bw / 2)), base);

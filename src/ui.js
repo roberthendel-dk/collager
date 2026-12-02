@@ -147,9 +147,13 @@ function applyPip(key) {
       break;
     }
     case 'detail': {
-      ensureBase(); const img = mainImg(); const d = m * 0.4;
-      const L = newImageLayer(img, { w: d, h: d, shape: 'circle', name: 'Forstørret detalje', t: { zoom: 3 }, border: { width: Math.round(m * 0.01), color: '#ffffff', opacity: 1 } });
-      L.x = W() - mg - d / 2; L.y = H() - mg - d / 2; added.push(L); break;
+      ensureBase(); const d = m * 0.4;
+      const L = newImageLayer(null, { w: d, h: d, shape: 'circle', name: 'Forstørret detalje', border: { width: Math.round(m * 0.01), color: '#ffffff', opacity: 1 } });
+      L.detail = { x: W() * 0.4, y: H() * 0.45, k: 3, marker: true, line: true };
+      L.x = W() - mg - d / 2; L.y = H() - mg - d / 2; added.push(L);
+      A.pickDetail = L.id;
+      toast('Klik på det sted i billedet, der skal forstørres. Markeringen kan bagefter trækkes rundt.', '', 5000);
+      break;
     }
     case 'overlap': case 'free': {
       P.layout = { id: 'free', kind: 'free', tree: null, ba: null }; P.cells = {};
@@ -472,7 +476,19 @@ function layerPanel(L) {
   const names = ['Øverst til venstre', 'Øverst i midten', 'Øverst til højre', 'Midt til venstre', 'Centreret', 'Midt til højre', 'Nederst til venstre', 'Nederst i midten', 'Nederst til højre'];
   for (let i = 0; i < 9; i++) pos9.append(el('button', { type: 'button', title: names[i], 'aria-label': names[i], onclick: () => quickPlace(L, (i % 3) - 1, Math.floor(i / 3) - 1) }));
   posRows.push(row('Hurtig placering', pos9));
-  if (L.type === 'image') {
+  if (L.type === 'image' && L.detail) {
+    const D = L.detail;
+    out.push(section('l-det', 'Forstørret detalje', [
+      row('Forstørrelse', ...rangeNum(() => round(D.k, 1), v => { D.k = clamp(v, 1.2, 20); }, { min: 1.2, max: 12, step: 0.1, dec: 1, unit: '×' })),
+      row('', chkIn('Vis markering på billedet', () => D.marker !== false, v => { D.marker = v; })),
+      row('', chkIn('Forbindelseslinje', () => D.line !== false, v => { D.line = v; })),
+      el('div', { class: 'btns' }, btn('Peg på nyt sted', () => { A.pickDetail = L.id; requestRender(); toast('Klik på det sted i billedet, der skal forstørres.'); })),
+      row('Form', selIn([['circle', 'Cirkel'], ['rect', 'Rektangel'], ['square', 'Kvadrat'], ['ellipse', 'Ellipse'], ['rounded', 'Afrundet rektangel'], ['hexagon', 'Sekskant']], () => L.shape, v => { L.shape = v; })),
+      el('div', { class: 'note' }, 'Træk i den stiplede markering på billedet for at vælge detaljen, og i dens håndtag for at ændre forstørrelsen. Markering og linje bruger kantens farve.'),
+    ]));
+    out.push(section('l-pos', 'Placering og størrelse', posRows));
+    out.push(section('l-border', 'Kant og skygge', borderRows(L, m)));
+  } else if (L.type === 'image') {
     const rec = L.img && STORE.images.get(L.img);
     out.push(section('l-img', 'Indsat billede', [
       rec ? el('div', { class: 'note' }, `${rec.name} · ${rec.w} × ${rec.h} px`) : el('div', { class: 'note' }, 'Intet billede valgt.'),
@@ -662,6 +678,7 @@ function setFormat(f) {
   if (Math.abs(rx - 1) > 1e-9 || Math.abs(ry - 1) > 1e-9) {
     for (const L of P.layers) {
       L.x *= rx; L.y *= ry; L.w *= s; if (L.h) L.h *= s;
+      if (L.detail) { L.detail.x *= rx; L.detail.y *= ry; }
       if (L.size) L.size *= s; if (L.bg) L.bg.pad *= s; if (L.border) L.border.width *= s; if (L.strokeW) L.strokeW *= s; if (L.radius) L.radius *= s;
       if (L.shadow) { L.shadow.dx *= s; L.shadow.dy *= s; L.shadow.blur *= s; }
     }

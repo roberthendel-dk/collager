@@ -317,6 +317,26 @@ async def t_pip(t):
     ok(['img', True, None] in dl and ['path', False, '#ff0000'] in dl, dl)
     return 'Cirkel, formskift (sekskant→rektangel) uden tab, tre overlappende lag, lagrækkefølge, rotation med håndtag (90°), kant og skygge.'
 
+@test('Billede i billede', 'Forstørret detalje: peg på stedet, træk markeringen, forstørrelse og eksport')
+async def t_detail(t):
+    await t.load(['f-800x600.jpg'])
+    await t.ev("window.__collage.setFormat({w:800,h:600,unit:'px',ppi:300,label:''})")
+    await t.pg.click('.sec.pip .thumbs .lt:nth-child(9)')
+    ok(await t.ev('!!window.__collage.A.pickDetail'), 'pegetilstand blev ikke aktiveret')
+    pt = await t.screen({'x': 50, 'y': 37})  # den røde markør øverst til venstre
+    await t.pg.mouse.click(pt['x'], pt['y'])
+    D = await t.ev('window.__collage.A.P.layers[0].detail')
+    ok(abs(D['x'] - 50) < 2 and abs(D['y'] - 37) < 2, D)
+    await t.ev("(()=>{const C=window.__collage; const L=C.A.P.layers[0]; L.detail.line=false; L.detail.marker=false; C.changed();})()")
+    L = await t.ev('window.__collage.A.P.layers[0]')
+    im = Image.open(await t.export({'fmt': 'png', 'size': 'scale', 'scale': 1, 'name': 'detalje'})).convert('RGB')
+    c = im.getpixel((round(L['x']), round(L['y'])))
+    ok(c[0] > 220 and c[1] < 50, f'midten af detaljen viser ikke det udpegede (røde) område: {c}')
+    await t.ev("(()=>{const C=window.__collage; const L=C.A.P.layers[0]; L.detail.line=true; L.detail.marker=true; L.detail.x=400; L.detail.y=300; C.changed();})()")
+    for f in ['jpeg', 'webp', 'svg', 'pdf']:
+        await t.export({'fmt': f, 'size': 'scale', 'scale': 1, 'name': 'detalje-' + f})
+    return 'Klik på billedet vælger detaljen; midten af forstørrelsen viser præcis det udpegede område; eksport i alle formater.'
+
 @test('Billede i billede', 'Skalering med håndtag, magnetisk placering og præcis indtastning')
 async def t_pip2(t):
     await t.load(['a-6000x4000.jpg', 'b-4000x6000.jpg'])

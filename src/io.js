@@ -308,7 +308,8 @@ function sanitizeProject(p, imgOk) {
       const shapes = ['rect', 'square', 'circle', 'ellipse', 'rounded', 'triangle', 'parallelogram', 'hexagon'];
       const b = L.border || {};
       const t = cleanT(L.t, imgOk); const img = imgOk(L.img) ? L.img : null; t.img = img;
-      P.layers.push({ ...base, type: 'image', img, h: num(L.h, 100, 1, 1e6), shape: shapes.includes(L.shape) ? L.shape : 'rect', radius: num(L.radius, 0, 0, 1e5), border: { width: num(b.width, 0, 0, 1e5), color: col(b.color, '#ffffff'), opacity: num(b.opacity, 1, 0, 1) }, shadow, t, lockRatio: L.lockRatio !== false });
+      const dd = L.detail && typeof L.detail === 'object' ? { x: num(L.detail.x, 0), y: num(L.detail.y, 0), k: num(L.detail.k, 3, 1.01, 50), marker: L.detail.marker !== false, line: L.detail.line !== false } : undefined;
+      P.layers.push({ ...base, type: 'image', detail: dd, img, h: num(L.h, 100, 1, 1e6), shape: shapes.includes(L.shape) ? L.shape : 'rect', radius: num(L.radius, 0, 0, 1e5), border: { width: num(b.width, 0, 0, 1e5), color: col(b.color, '#ffffff'), opacity: num(b.opacity, 1, 0, 1) }, shadow, t, lockRatio: L.lockRatio !== false });
     } else if (L.type === 'text') {
       const bg = L.bg || {};
       P.layers.push({ ...base, type: 'text', text: str(L.text, '', 5000), font: R.FONTS[L.font] ? L.font : 'Helvetica', size: num(L.size, 40, 1, 1e5), weight: L.weight >= 600 ? 700 : 400, color: col(L.color, '#ffffff'), lh: num(L.lh, 1.2, 0.5, 5), align: ['left', 'center', 'right'].includes(L.align) ? L.align : 'left', auto: !!L.auto, bg: { color: col(bg.color, '#000000'), opacity: num(bg.opacity, 0, 0, 1), pad: num(bg.pad, 0, 0, 1e5) } });

@@ -14,7 +14,7 @@ Filen indeholder `<meta name="robots" content="noindex, nofollow">`. Det beder s
 
 ## Funktioner
 
-- **Billede i billede** ligger øverst i panelet med 12 skabeloner. Der er 8 masker: rektangel, kvadrat, cirkel, ellipse, afrundet rektangel, trekant, parallelogram og sekskant. Hvert billede kan have kant og skygge, og en detalje kan vises forstørret.
+- **Billede i billede** ligger øverst i panelet med 12 skabeloner. Der er 8 masker: rektangel, kvadrat, cirkel, ellipse, afrundet rektangel, trekant, parallelogram og sekskant. Hvert billede kan have kant og skygge, og en detalje kan vises forstørret: du peger på stedet i billedet, og markering, forstørrelse og forbindelseslinje følger med.
 - **Layouts:** 45 i alt: 29 traditionelle, 10 skrå, 5 før/efter og ét med et enkelt hovedbillede. Dertil frit gitter, automatisk layout ud fra billedernes proportioner og frit layout uden felter.
 - **Skillelinjer** kan trækkes direkte på arbejdsfladen, både hele linjen og dens endepunkter. Placering, vinkel, start og slut kan også indtastes som tal. Indstillingerne kan være fælles for alle linjer eller individuelle, og linjen kan være fuld, stiplet eller prikket.
 - **Billedafstand, skillelinje og billedkant** er tre uafhængige egenskaber. Skrå linjer giver ens afstand og samme linjetykkelse som lige linjer.

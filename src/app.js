@@ -171,6 +171,7 @@ function render() {
   R.drawCanvas(ctx, B.dl, STORE.previewSrc, { placeholder: drawPlaceholder });
   ctx.restore();
   drawOverlay();
+  vp().classList.toggle('picking', !!A.pickDetail);
   $('#zoomlabel').textContent = Math.round(v.z * 100) + ' %';
   if (STORE.images.size > 0 || A.P.layers.length > 0) A.showEmpty = false;
   $('#empty').classList.toggle('hidden', !A.showEmpty);
@@ -229,6 +230,11 @@ function drawOverlay() {
     ov.append(sv('path', { d: `M${sp.map(p => p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join('L')}Z`, fill: 'none', stroke: acc, 'stroke-width': 1.5, 'stroke-dasharray': L.locked ? '4 3' : '' }));
     if (A.crop && L.type === 'image') { cropFrame(B.dl.find(p => p.key === 'layer:' + L.id), acc); return; }
     if (L.locked || L.hidden) return;
+    if (L.detail) {
+      const D = L.detail, r = Math.min(L.w, L.h) / 2 / (D.k || 3), c = toScreen(D), e = toScreen({ x: D.x + r, y: D.y });
+      ov.append(sv('circle', { cx: c.x, cy: c.y, r: Math.max(4, r * A.view.z), fill: 'none', stroke: acc, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }));
+      ov.append(sv('circle', { cx: e.x, cy: e.y, r: 5.5, class: 'h ep', 'data-h': 'dk', style: 'cursor:ew-resize' }));
+    }
     const mid = (p, q) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
     const hs = L.type === 'text' || (L.type === 'shape' && L.shape === 'line')
       ? [['e', mid(sp[1], sp[2])], ['w', mid(sp[3], sp[0])]]
@@ -256,6 +262,15 @@ function hitLayer(p, includeLocked = false) {
     const { m, w, h } = layerCorners(L), q = G.M.ap(G.M.inv(m), p);
     const tol = 6 / A.view.z;
     if (Math.abs(q.x) <= w + (L.shape === 'line' ? tol : 0) && Math.abs(q.y) <= h + (L.shape === 'line' ? tol : 0)) return L;
+  }
+  return null;
+}
+function hitDetailMarker(p) {
+  for (let i = A.P.layers.length - 1; i >= 0; i--) {
+    const L = A.P.layers[i];
+    if (!L.detail || L.hidden || L.locked) continue;
+    const r = Math.min(L.w, L.h) / 2 / (L.detail.k || 3);
+    if (Math.hypot(p.x - L.detail.x, p.y - L.detail.y) <= Math.max(r, 12 / A.view.z)) return L;
   }
   return null;
 }
@@ -364,7 +379,7 @@ function unusedImages() { const u = usedCounts(); return [...STORE.images.keys()
 // Collagetype: trad, skraa, ba, free eller pip. Skift af type rydder de gamle lag.
 const typeOf = def => !def ? 'trad' : def.cat === 'single' ? 'trad' : def.cat;
 function setType(t, force = false) {
-  if (force || (A.P.type || 'trad') !== t) { A.P.layers = []; A.sel = null; A.crop = false; }
+  if (force || (A.P.type || 'trad') !== t) { A.P.layers = []; A.sel = null; A.crop = false; A.pickDetail = null; }
   A.P.type = t;
 }
 function applyLayout(def, tree) {
@@ -510,6 +525,11 @@ function onDown(e) {
   const p = toDesign(sp.x, sp.y);
   const h = e.target.closest && e.target.closest('.h');
   if (e.button === 1 || spaceDown) { drag = { mode: 'pan', s: sp, vx: A.view.x, vy: A.view.y }; vp().classList.add('panning'); return; }
+  if (A.pickDetail) {
+    const L = layerById(A.pickDetail); A.pickDetail = null; vp().classList.remove('picking');
+    if (L && L.detail) { L.detail.x = clamp(p.x, 0, W()); L.detail.y = clamp(p.y, 0, H()); A.sel = { k: 'layer', id: L.id }; changed(); return; }
+  }
+  if (h && A.sel && h.dataset.h === 'dk') { drag = { mode: 'detK', L: layerById(A.sel.id) }; return; }
   if (h && A.sel) {
     const k = h.dataset.h;
     if (A.sel.k === 'div') { const n = findSplit(A.sel.id); drag = { mode: k === 'mid' ? 'divMove' : 'divEnd', end: k === 'e1' ? 1 : 0, node: n, p0: p, a0: n.a, b0: n.b, seg: A.lastBuild.lay.dividers.find(d => d.id === n.id).seg }; return; }
@@ -524,6 +544,8 @@ function onDown(e) {
     if (inSel) { drag = { mode: 'crop', last: p }; return; }
     A.crop = false;
   }
+  const DM = hitDetailMarker(p);
+  if (DM && hitLayer(p) !== DM) { select({ k: 'layer', id: DM.id }); drag = { mode: 'detMove', L: DM, dx: DM.detail.x - p.x, dy: DM.detail.y - p.y }; return; }
   const L = hitLayer(p);
   if (L) {
     select({ k: 'layer', id: L.id });
@@ -563,6 +585,8 @@ function onMove(e) {
     const s = snapMove(drag.L, drag.x0 + p.x - drag.p0.x, drag.y0 + p.y - drag.p0.y);
     drag.L.x = s.x; drag.L.y = s.y; changed(true); return;
   }
+  if (drag.mode === 'detMove') { const D = drag.L.detail; D.x = clamp(p.x + drag.dx, 0, W()); D.y = clamp(p.y + drag.dy, 0, H()); changed(true); return; }
+  if (drag.mode === 'detK') { const L = drag.L, D = L.detail, dist = Math.max(1, Math.hypot(p.x - D.x, p.y - D.y)); D.k = round(clamp(Math.min(L.w, L.h) / 2 / dist, 1.2, 20), 2); changed(true); return; }
   if (drag.mode === 'rot') {
     const L = drag.L; let a = Math.atan2(p.y - L.y, p.x - L.x) * 180 / Math.PI + 90;
     if (e.shiftKey) a = Math.round(a / 15) * 15;
@@ -634,6 +658,7 @@ function onDbl(e) {
   const sp = evPos(e), p = toDesign(sp.x, sp.y);
   const L = hitLayer(p);
   if (L) {
+    if (L.type === 'image' && L.detail) { A.pickDetail = L.id; toast('Klik på det sted i billedet, der skal forstørres.'); requestRender(); return; }
     if (L.type === 'image') { if (!L.img) { pickImage(id => { L.img = id; L.t = defCell(id); changed(); }); return; } A.sel = { k: 'layer', id: L.id }; A.crop = !A.crop; refresh(); return; }
     if (L.type === 'text') { select({ k: 'layer', id: L.id }); setTimeout(() => { const t = $('#props textarea'); if (t) { t.focus(); t.select(); } }, 30); return; }
     return;
@@ -670,6 +695,7 @@ function onKey(e) {
   if (mod && (k === '+' || k === '=')) { e.preventDefault(); zoomCenter(1.25); return; }
   if (mod && k === '-') { e.preventDefault(); zoomCenter(0.8); return; }
   if (k === ' ') { if (!spaceDown) { spaceDown = true; vp().classList.add('space'); } e.preventDefault(); return; }
+  if (k === 'Escape' && A.pickDetail) { A.pickDetail = null; vp().classList.remove('picking'); toast('Markeringen kan trækkes rundt på billedet.'); return; }
   if (k === 'Escape' && A.showEmpty) { A.showEmpty = false; requestRender(); return; }
   if (k === 'Escape') { if (A.crop) { A.crop = false; refresh(); } else select(null); closeMobile(); return; }
   if (k === 'Enter' && A.sel && (A.sel.k === 'cell' || (layerById(A.sel.id) || {}).type === 'image')) { A.crop = !A.crop; refresh(); return; }
