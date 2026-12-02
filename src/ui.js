@@ -197,7 +197,7 @@ function renderLeft() {
     btn('Bordlayout', () => applyPip('free'), { title: 'Fotografier placeret som på et bord' })),
   el('div', { class: 'note' }, 'Træk billeder fra biblioteket ind på arbejdsfladen for at placere dem frit.')], { closed: true }));
   left.append(section('gfx', 'Grafiske elementer', graphicsBody(), { closed: true }));
-  left.append(section('tpl', 'Egne skabeloner', templatesBody(), { closed: true, tools: [btn('import', () => $('#fileTpl').click(), { title: 'Importér skabelon' })] }));
+  left.append(section('tpl', 'Egne skabeloner', templatesBody(), { closed: true, tools: [btn('open', () => $('#fileTpl').click(), { title: 'Importér skabelon fra fil' })] }));
   paintIcons(left);
   left.scrollTop = st;
 }
