@@ -29,6 +29,7 @@ Filen indeholder `<meta name="robots" content="noindex, nofollow">`. Det beder s
   - Printtilstand med beskæringstillæg, skæremærker og gråtoner.
   - Kvalitetskontrol, der advarer mod opskalering.
   - Kopiering til udklipsholderen.
+  - På iPhone, iPad og Android gemmes JPEG og PNG via delingsmenuen ("Gem billede"), så de havner i Fotos/billedgalleriet og ikke i Overførsler. "Gem som fil" er stadig muligt.
 - **Projektfiler (`.collage`)** indeholder originalbillederne og kan åbnes på en anden computer. Arbejdet gemmes også automatisk i browseren (IndexedDB) og har egne skabeloner. Fortryd og gentag dækker op til 150 trin.
 - **Øvrigt:** lys og mørk tilstand, tastaturgenveje (se Hjælp i appen), touch- og knibebevægelser samt skuffer på mobil og tablet.
 

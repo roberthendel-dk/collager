@@ -31,6 +31,7 @@ Første udgave af Collage som selvstændigt værktøj.
 - Forstørret detalje, der peger på et sted i billedet, med markering og forbindelseslinje.
 - Ny collagetype rydder de gamle lag.
 - Gem spørger om projektnavn første gang.
+- På iPhone/iPad/Android kan eksporterede billeder gemmes direkte i Fotos via delingsmenuen.
 - Billeder ligger nu øverst i venstre panel og Billede i billede lige under (afviger bevidst fra kravspecifikationens rækkefølge).
 
 ### Ikke implementeret (forberedt i arkitekturen)

@@ -44,9 +44,10 @@ Overensstemmelsen mellem forhåndsvisning og eksport er målt som gennemsnitlig 
 | Eksport | Store fotografiske projekter (6 × 24 MP, ~100 MP eksport) | Bestået | 12000×8000 px (96 MP) JPEG på 1.9 s; 20000 px (267 MP) afvises med forklaring. |
 | Eksport | Kopiering til udklipsholder og eksportdialogens forudindstillinger | Bestået | Forudindstillinger skifter; PNG kopieret til udklipsholderen; eksport via dialogen gennemført. |
 | Platforme | Tablet (1024×768) og mobil (390×844) med touch: skuffer, layoutvalg, flytning med fingeren, knib-zoom | Bestået | Touch: flytning af billede i billede og knib-zoom virker; 1024×768: zoom 0.17→0.61; 390×844: zoom 0.12→0.44. |
+| Platforme | iPhone: eksporteret billede gemmes i Fotos via delingsmenuen (ikke Overførsler) | Bestået | JPEG (87 KB) sendt til delingsmenuen med "Gem billede"; ingen download. PDF gemmes fortsat som fil. |
 | Platforme | Lys og mørk tilstand, fuldskærm og Hjælp | Bestået | Tema light→dark; Hjælp viser genvejsoversigt. |
 
-**34 af 34 tests bestået.**
+**35 af 35 tests bestået.**
 
 ## Ikke gennemført
 
@@ -58,6 +59,7 @@ Følgende kunne ikke testes i dette miljø (Linux-container med Chrome, uden adg
 | Firefox | Ikke testet | Bruger kun standard-API'er. Kopiering af billeder til udklipsholderen kræver ClipboardItem; mangler det, vises en besked. |
 | Edge | Ikke testet separat | Bygger på samme Chromium-motor som den testede Chrome. |
 | Windows og macOS | Ikke testet | Genveje håndterer både Cmd og Ctrl. Hjælp viser den rigtige tast ud fra platformen. |
+| Gem i Fotos på fysisk iPhone/iPad | Ikke testet | Delingsmenuen er testet med en efterlignet iPhone (brugeragent og share-funktion). På en rigtig iPhone skal "Gem billede" vælges i delingsmenuen. |
 | Fysisk iPad og mobiltelefon | Ikke testet | Touch, flytning med fingeren og knib-zoom er testet med emulerede touch-hændelser i Chrome (1024 × 768 og 390 × 844). |
 | HEIC og TIFF | Ikke testet | Der er ingen lokal dekoder. Filerne kan åbnes, hvor browseren selv kan afkode dem (typisk Safari); ellers vises en forklarende fejl. |
 | Rigtige kamerafiler (fx 45–60 MP) | Ikke testet | Testet med syntetiske 24 MP-billeder og en eksport på 96 MP. |

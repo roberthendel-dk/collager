@@ -677,6 +677,29 @@ async def t_mobile(t):
         await b.close()
     return 'Touch: flytning af billede i billede og knib-zoom virker; ' + '; '.join(res) + '.'
 
+@test('Platforme', 'iPhone: eksporteret billede gemmes i Fotos via delingsmenuen (ikke Overførsler)')
+async def t_iphone(t):
+    b = await t.p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
+    ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+    ctx = await b.new_context(viewport={'width': 390, 'height': 844}, user_agent=ua, has_touch=True, is_mobile=True, accept_downloads=True)
+    await ctx.add_init_script("""window.__shared=null; navigator.canShare = f => !!(f && f.files && f.files.length); navigator.share = async d => { const f=d.files[0]; window.__shared={name:f.name,type:f.type,size:f.size}; };""")
+    pg = await ctx.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    await pg.goto(URL); await pg.wait_for_function('window.__collage')
+    tt = T(t.p, pg, ctx, errs)
+    await tt.load(['a-6000x4000.jpg'])
+    downloads = []; pg.on('download', lambda d: downloads.append(d))
+    r = await pg.evaluate("window.__collage.runExport({fmt:'jpeg',size:'long',long:3000,ppi:300,q:90,name:'iphone'})")
+    ok(r == 'photos', r)
+    await pg.wait_for_selector('#modal .dlg:has-text("Gem i Fotos")')
+    await pg.tap('#modal .primary'); await pg.wait_for_function('window.__shared')
+    sh = await pg.evaluate('window.__shared')
+    ok(sh['type'] == 'image/jpeg' and sh['name'] == 'iphone.jpg' and sh['size'] > 30000 and not downloads, (sh, len(downloads)))
+    r2 = await pg.evaluate("window.__collage.runExport({fmt:'pdf',size:'scale',scale:1,ppi:300,q:90,name:'iphone'})")
+    ok(r2 is True, 'PDF skal fortsat gemmes som fil')
+    await b.close()
+    return f"JPEG ({sh['size']//1024} KB) sendt til delingsmenuen med \"Gem billede\"; ingen download. PDF gemmes fortsat som fil."
+
 @test('Platforme', 'Lys og mørk tilstand, fuldskærm og Hjælp')
 async def t_theme(t):
     th0 = await t.ev("document.querySelector('#app').dataset.theme")

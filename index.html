@@ -3358,7 +3358,7 @@ function openExport() {
   const openExportAgain = () => { A.P.exp = { ...E }; openExport(); };
   const copyB = btn('clip', () => copyToClipboard(E), { title: 'Kopiér collagen til udklipsholderen (PNG)', label: ' Kopiér' });
   const m = openModal({ title: 'Eksportér', body, wide: true, ok: 'Eksportér', footer: [btn('Gem indstillinger …', savePreset), copyB, el('span', { class: 'grow' })],
-    onOk: async () => { A.P.exp = { ...E }; commit(); const ok = await runExport(E); return ok ? true : false; } });
+    onOk: async () => { A.P.exp = { ...E }; commit(); const ok = await runExport(E); return ok === true; } });
   okBtn = m.dlg.querySelector('.df .primary');
   draw();
 }
@@ -3393,8 +3393,10 @@ async function runExport(E) {
     loader.release();
     busy(false);
     if (!blob || !blob.size) throw new Error('Den eksporterede fil er tom.');
+    const info = `${g.pw} × ${g.ph} px, ${fmtBytes(blob.size)}`;
+    if (['jpeg', 'png'].includes(E.fmt) && canSaveToPhotos(blob, name)) { offerPhotos(blob, name, info); return 'photos'; }
     download(blob, name);
-    toast(`Eksporteret: ${name} (${g.pw} × ${g.ph} px, ${fmtBytes(blob.size)})`, '', 5000);
+    toast(`Eksporteret: ${name} (${info})`, '', 5000);
     return true;
   } catch (e) {
     loader.release(); busy(false);
@@ -3402,6 +3404,30 @@ async function runExport(E) {
     showError('Eksporten mislykkedes', [e.message || String(e), 'Prøv en mindre størrelse, et andet format eller luk andre faner for at frigøre hukommelse.']);
     return false;
   }
+}
+// ---------- iPhone/iPad/Android: gem i billedgalleriet via delingsmenuen ----------
+function isMobileOS() {
+  const ua = navigator.userAgent || '';
+  return /iPhone|iPad|iPod|Android/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function canSaveToPhotos(blob, name) {
+  try { return isMobileOS() && !!navigator.share && !!navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: blob.type })] }); } catch (e) { return false; }
+}
+// Delingsmenuen kræver et tryk fra brugeren, så den åbnes fra en knap, når billedet er klar
+function offerPhotos(blob, name, info) {
+  const file = new File([blob], name, { type: blob.type, lastModified: Date.now() });
+  const url = URL.createObjectURL(blob);
+  const body = el('div', {},
+    el('div', { class: 'expprev', style: 'aspect-ratio:auto;height:200px;margin-bottom:10px' }, el('img', { src: url, alt: 'Eksporteret collage' })),
+    el('p', {}, `${name} · ${info}`),
+    el('p', { class: 'note' }, 'Tryk på "Gem i Fotos", og vælg derefter "Gem billede" i delingsmenuen. Billedet gemmes i fuld opløsning.'));
+  const share = async () => {
+    try { await navigator.share({ files: [file] }); toast('Billedet er delt – vælg "Gem billede" for at lægge det i Fotos.'); closeModal(); }
+    catch (e) { if (e && e.name === 'AbortError') return; showError('Delingsmenuen kunne ikke åbnes', [e.message || String(e), 'Brug "Gem som fil" i stedet.']); }
+  };
+  openModal({ title: 'Billedet er klar', body, ok: 'Gem i Fotos', onOk: async () => { await share(); return false; },
+    footer: [btn('Gem som fil', () => { download(blob, name); closeModal(); })], cancel: 'Luk',
+    onClose: () => setTimeout(() => URL.revokeObjectURL(url), 1000) });
 }
 async function renderRaster(B, S, g, E, loader, transparent) {
   if (!canvasOK(g.pw, g.ph)) throw new Error(`Browseren kan ikke oprette et billede på ${g.pw} × ${g.ph} px. Vælg en mindre størrelse.`);
