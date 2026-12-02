@@ -310,6 +310,7 @@ function graphicsBody() {
     ['Vandmærke', () => newText('© Navn', { name: 'Vandmærke', size: Math.round(m() * 0.09), weight: 700, auto: true, opacity: 0.35, align: 'center' })],
     ['Fritekst', () => newText('Tekst', { name: 'Fritekst', w: W() * 0.5 })],
     ['Linje', () => newShape('line', { name: 'Linje', w: W() * 0.4, h: 10 })],
+    ['Buet linje', () => newShape('line', { name: 'Buet linje', w: W() * 0.4, h: 10, bend: 0.2 })],
     ['Rektangel', () => newShape('rect', { name: 'Rektangel', w: W() * 0.3, h: H() * 0.2 })],
     ['Cirkel', () => newShape('ellipse', { name: 'Cirkel' })],
     ['Trekant', () => newShape('triangle', { name: 'Trekant' })],
@@ -456,8 +457,9 @@ function dividerPanel(id) {
     row('Hældning', ...rangeNum(() => round(inf.ang, 1), v => { splitFromInfo(n, splitInfo(n).pos, v); }, { min: -60, max: 60, step: 0.5, dec: 1, unit: '°' })),
     row(n.d === 'v' ? 'Start (top)' : 'Start (venstre)', numIn(() => round(n.a * 100, 1), v => { setSplit(n, v / 100, n.b); }, { step: 0.1, dec: 1, min: -50, max: 150 }), el('span', { class: 'unit' }, '%')),
     row(n.d === 'v' ? 'Slut (bund)' : 'Slut (højre)', numIn(() => round(n.b * 100, 1), v => { setSplit(n, n.a, v / 100); }, { step: 0.1, dec: 1, min: -50, max: 150 }), el('span', { class: 'unit' }, '%')),
-    el('div', { class: 'btns' }, btn('Gør lige', () => { const p = (n.a + n.b) / 2; setSplit(n, p, p); changed(); }), btn('Midt', () => { const d = (n.b - n.a) / 2; setSplit(n, 0.5 - d, 0.5 + d); changed(); })),
-    el('div', { class: 'note' }, 'Træk i linjen for at flytte den, og i endepunkterne for at ændre hældningen. Felterne følger linjen automatisk.'),
+    row('Bue', ...rangeNum(() => Math.round((n.bend || 0) * 100), v => { const old = n.bend; n.bend = v / 100; if (!G.validLayout(A.P.layout.tree, W(), H(), { margin: A.P.style.margin })) n.bend = old; }, { min: -50, max: 50, unit: '%' })),
+    el('div', { class: 'btns' }, btn('Gør lige', () => { const p = (n.a + n.b) / 2; n.bend = 0; setSplit(n, p, p); changed(); }), btn('Midt', () => { const d = (n.b - n.a) / 2; setSplit(n, 0.5 - d, 0.5 + d); changed(); })),
+    el('div', { class: 'note' }, 'Træk i linjen for at flytte den, i endepunkterne for at ændre hældningen og i det lille kvadrat på midten for at bue den. Billederne følger linjen automatisk.'),
   ]));
   out.push(section('div-style', 'Udseende', linesBody(id)));
   return out;
@@ -524,7 +526,7 @@ function layerPanel(L) {
     rows.push(row(line ? 'Farve' : 'Kantfarve', ...colorIn(() => L.stroke, v => { L.stroke = v; })),
       row(line ? 'Tykkelse' : 'Kanttykkelse', ...lenRange(() => L.strokeW, v => { L.strokeW = v; }, m * 0.05)),
       row(line ? 'Opacitet' : 'Kant opacitet', ...rangeNum(() => Math.round(L.strokeOp * 100), v => { L.strokeOp = v / 100; }, { min: 0, max: 100, unit: '%' })));
-    if (line) rows.push(row('Linjestil', segIn([['solid', 'Fuld'], ['dashed', 'Stiplet'], ['dotted', 'Prikket']], () => L.style, v => { L.style = v; })));
+    if (line) rows.push(row('Linjestil', segIn([['solid', 'Fuld'], ['dashed', 'Stiplet'], ['dotted', 'Prikket']], () => L.style, v => { L.style = v; })), row('Bue', ...rangeNum(() => Math.round((L.bend || 0) * 100), v => { L.bend = v / 100; }, { min: -50, max: 50, unit: '%' })));
     else rows.push(row('Hjørneradius', ...lenRange(() => L.radius, v => { L.radius = v; }, m * 0.15)));
     rows.push(row('Opacitet', ...rangeNum(() => Math.round(L.opacity * 100), v => { L.opacity = v / 100; }, { min: 0, max: 100, unit: '%' })));
     out.push(section('l-shape', line ? 'Linje' : 'Form', rows));
@@ -608,7 +610,7 @@ function renderLayers() {
   const splits = G.splits(A.P.layout.tree);
   if (splits.length) {
     body.push(el('div', { class: 'lyg' }, 'Skillelinjer'));
-    splits.forEach((n, i) => body.push(rowFor(`Skillelinje ${i + 1}${n.a !== n.b ? ' (skrå)' : ''}`, 'line', sel && sel.k === 'div' && sel.id === n.id, () => select({ k: 'div', id: n.id }),
+    splits.forEach((n, i) => body.push(rowFor(`Skillelinje ${i + 1}${n.bend ? ' (buet)' : n.a !== n.b ? ' (skrå)' : ''}`, 'line', sel && sel.k === 'div' && sel.id === n.id, () => select({ k: 'div', id: n.id }),
       [ib(A.P.hiddenDiv[n.id] ? 'eyeoff' : 'eye', () => { A.P.hiddenDiv[n.id] = !A.P.hiddenDiv[n.id]; changed(); }, A.P.hiddenDiv[n.id] ? 'Vis' : 'Skjul', A.P.hiddenDiv[n.id])])));
   }
   const leaves = leafIds();

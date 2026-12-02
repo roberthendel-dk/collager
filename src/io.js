@@ -252,7 +252,14 @@ async function copyToClipboard(E) {
 async function saveProject(copy = false) {
   try {
     let name = A.P.name || 'Collage';
-    if (copy) { const n = await promptDlg('Gem kopi af projektet', 'Navn', name + ' (kopi)'); if (!n) return; name = n; }
+    if (copy) { const n = await promptDlg('Gem kopi af projektet', 'Projektnavn', name + ' (kopi)'); if (!n || !n.trim()) return; name = n.trim(); }
+    else if (!A.P.name || A.P.name === 'Collage') {
+      // Første gang: spørg om et navn i stedet for at gemme som "Collage.collage"
+      const d = new Date(), ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const n = await promptDlg('Gem projekt', 'Projektnavn', `Collage ${ds}`);
+      if (!n || !n.trim()) return;
+      name = A.P.name = n.trim().slice(0, 120); commit();
+    }
     busy(true, 'Gemmer projekt …');
     const P = copy ? { ...JSON.parse(snapshot()), name } : A.P;
     const blob = await STORE.pack('project', P, [...STORE.images.keys()]);
@@ -275,7 +282,9 @@ function cleanTree(n, depth = 0) {
   if (n.k === 'split' && (n.d === 'v' || n.d === 'h') && Array.isArray(n.c) && n.c.length === 2) {
     const c0 = cleanTree(n.c[0], depth + 1), c1 = cleanTree(n.c[1], depth + 1);
     if (!c0 || !c1) return null;
-    return { k: 'split', id: n.id, d: n.d, a: num(n.a, 0.5, -2, 3), b: num(n.b, 0.5, -2, 3), c: [c0, c1] };
+    const o = { k: 'split', id: n.id, d: n.d, a: num(n.a, 0.5, -2, 3), b: num(n.b, 0.5, -2, 3), c: [c0, c1] };
+    if (n.bend) o.bend = num(n.bend, 0, -0.5, 0.5);
+    return o;
   }
   return null;
 }
@@ -315,7 +324,7 @@ function sanitizeProject(p, imgOk) {
       P.layers.push({ ...base, type: 'text', text: str(L.text, '', 5000), font: R.FONTS[L.font] ? L.font : 'Helvetica', size: num(L.size, 40, 1, 1e5), weight: L.weight >= 600 ? 700 : 400, color: col(L.color, '#ffffff'), lh: num(L.lh, 1.2, 0.5, 5), align: ['left', 'center', 'right'].includes(L.align) ? L.align : 'left', auto: !!L.auto, bg: { color: col(bg.color, '#000000'), opacity: num(bg.opacity, 0, 0, 1), pad: num(bg.pad, 0, 0, 1e5) } });
     } else if (L.type === 'shape') {
       const shapes = ['rect', 'rounded', 'ellipse', 'triangle', 'parallelogram', 'hexagon', 'line', 'circle', 'square'];
-      P.layers.push({ ...base, type: 'shape', shape: shapes.includes(L.shape) ? L.shape : 'rect', h: num(L.h, 100, 0, 1e6), fill: col(L.fill, '#ffffff'), fillOp: num(L.fillOp, 1, 0, 1), stroke: col(L.stroke, '#ffffff'), strokeW: num(L.strokeW, 0, 0, 1e5), strokeOp: num(L.strokeOp, 1, 0, 1), style: ['solid', 'dashed', 'dotted'].includes(L.style) ? L.style : 'solid', radius: num(L.radius, 0, 0, 1e5), shadow });
+      P.layers.push({ ...base, type: 'shape', shape: shapes.includes(L.shape) ? L.shape : 'rect', h: num(L.h, 100, 0, 1e6), fill: col(L.fill, '#ffffff'), fillOp: num(L.fillOp, 1, 0, 1), stroke: col(L.stroke, '#ffffff'), strokeW: num(L.strokeW, 0, 0, 1e5), strokeOp: num(L.strokeOp, 1, 0, 1), style: ['solid', 'dashed', 'dotted'].includes(L.style) ? L.style : 'solid', radius: num(L.radius, 0, 0, 1e5), bend: num(L.bend, 0, -0.5, 0.5), shadow });
     }
   }
   P.exp = p.exp && typeof p.exp === 'object' ? { ...defaultExpSafe(), ...Object.fromEntries(Object.entries(p.exp).filter(([k, v]) => ['fmt', 'size', 'scale', 'w', 'h', 'long', 'ppi', 'q', 'transparent', 'name', 'print', 'mmW', 'bleed', 'marks', 'gray', 'preset'].includes(k) && ['string', 'number', 'boolean'].includes(typeof v) && (typeof v !== 'string' || v.length < 200))) } : null;

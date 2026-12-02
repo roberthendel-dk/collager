@@ -73,9 +73,16 @@ const G = (() => {
   }
   // Indryk/udvid hver kant med off(i) (positiv = indad). Polygonen er med uret i skærmkoordinater.
   function offsetPoly(poly, offFn) {
+    // fjern meget korte kanter (fx ved skæring tæt på et kurvepunkt); de giver ustabile hjørner
+    if (poly.length > 4) {
+      const q = [];
+      for (const p of poly) { const l = q[q.length - 1]; if (l && Math.hypot(p.x - l.x, p.y - l.y) < 1.5) { l.e = p.e; continue; } q.push({ ...p }); }
+      while (q.length > 3 && Math.hypot(q[0].x - q[q.length - 1].x, q[0].y - q[q.length - 1].y) < 1.5) q.pop();
+      poly = q;
+    }
     const N = poly.length;
     if (N < 3) return [];
-    const lines = [];
+    let lines = [];
     for (let i = 0; i < N; i++) {
       const A = poly[i], B = poly[(i + 1) % N];
       let dx = B.x - A.x, dy = B.y - A.y;
@@ -83,19 +90,32 @@ const G = (() => {
       const nx = -dy, ny = dx, o = offFn(i, A);
       lines.push({ p: { x: A.x + nx * o, y: A.y + ny * o }, d: { x: dx, y: dy }, e: A.e });
     }
-    const out = [];
-    for (let i = 0; i < N; i++) {
-      const prev = lines[(i - 1 + N) % N], cur = lines[i];
-      const I = lineIntersect(prev.p, prev.d, cur.p, cur.d) || cur.p;
-      out.push({ x: I.x, y: I.y, e: cur.e });
+    const a0 = area(poly);
+    let out = [];
+    // Kanter, der vendes om (typisk meget korte kanter i skarpe hjørner), fjernes, og nabokanterne skæres igen
+    for (let iter = 0; iter < 200; iter++) {
+      const M2 = lines.length;
+      if (M2 < 3) return [];
+      out = [];
+      for (let i = 0; i < M2; i++) {
+        const prev = lines[(i - 1 + M2) % M2], cur = lines[i];
+        const I = lineIntersect(prev.p, prev.d, cur.p, cur.d) || cur.p;
+        out.push({ x: I.x, y: I.y, e: cur.e });
+      }
+      const bad = [];
+      for (let i = 0; i < M2; i++) {
+        const A2 = out[i], B2 = out[(i + 1) % M2], d = lines[i].d;
+        if ((B2.x - A2.x) * d.x + (B2.y - A2.y) * d.y < -1e-6) bad.push(i);
+      }
+      if (!bad.length) break;
+      // fjern den korteste omvendte kant ad gangen
+      let worst = bad[0], wl = Infinity;
+      for (const i of bad) { const A2 = out[i], B2 = out[(i + 1) % M2], l = Math.hypot(B2.x - A2.x, B2.y - A2.y); if (l < wl) { wl = l; worst = i; } }
+      lines = lines.filter((_, i) => i !== worst);
+      if (iter === 199) return [];
     }
-    const a0 = area(poly), a1 = area(out);
+    const a1 = area(out);
     if (a1 * a0 <= 0 || Math.abs(a1) < 1) return [];
-    // kontroller at alle kanter stadig peger samme vej (ellers er polygonen kollapset)
-    for (let i = 0; i < N; i++) {
-      const A = out[i], B = out[(i + 1) % N], d = lines[i].d;
-      if ((B.x - A.x) * d.x + (B.y - A.y) * d.y < -1e-6) return [];
-    }
     return out;
   }
   function pointInPoly(pt, poly) {
@@ -161,6 +181,59 @@ const G = (() => {
     return null;
   }
 
+  // ---------- Buede linjer ----------
+  // Kvadratisk Bézier fra P1 til P2; toppunktet ligger bend × korde fra kordens midte (positiv = mod normalens side)
+  function curvePoints(L, bend, N = 64) {
+    const P1 = L.P, P2 = { x: L.P.x + L.d.x, y: L.P.y + L.d.y };
+    const len = Math.hypot(L.d.x, L.d.y) || 1, nx = L.n.x / (Math.hypot(L.n.x, L.n.y) || 1), ny = L.n.y / (Math.hypot(L.n.x, L.n.y) || 1);
+    const Q = { x: (P1.x + P2.x) / 2 + nx * 2 * bend * len, y: (P1.y + P2.y) / 2 + ny * 2 * bend * len };
+    const pts = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, u = 1 - t;
+      pts.push({ x: u * u * P1.x + 2 * u * t * Q.x + t * t * P2.x, y: u * u * P1.y + 2 * u * t * Q.y + t * t * P2.y });
+    }
+    // forlæng enderne lineært, så kurven altid krydser regionens kant
+    const ext = (a, b) => { const dx = a.x - b.x, dy = a.y - b.y, l = Math.hypot(dx, dy) || 1; return { x: a.x + dx / l * len * 4, y: a.y + dy / l * len * 4 }; };
+    return [ext(pts[0], pts[1]), ...pts, ext(pts[N], pts[N - 1])];
+  }
+  function segInter(a, b, c, d) {
+    const r = { x: b.x - a.x, y: b.y - a.y }, s = { x: d.x - c.x, y: d.y - c.y };
+    const den = r.x * s.y - r.y * s.x; if (Math.abs(den) < 1e-12) return null;
+    const t = ((c.x - a.x) * s.y - (c.y - a.y) * s.x) / den, u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / den;
+    if (t < -1e-9 || t > 1 + 1e-9 || u < -1e-9 || u > 1 + 1e-9) return null;
+    return { t, u, x: a.x + r.x * t, y: a.y + r.y * t };
+  }
+  // Del en polygon langs en polyline. Returnerer [side0, side1, indre kurvestykke]
+  function splitByCurve(poly, pts, L) {
+    const N = poly.length, hits = [];
+    for (let i = 0; i < pts.length - 1; i++) for (let e = 0; e < N; e++) {
+      const I = segInter(pts[i], pts[i + 1], poly[e], poly[(e + 1) % N]);
+      if (I) hits.push({ s: i + I.t, seg: i, edge: e, x: I.x, y: I.y });
+    }
+    hits.sort((a, b) => a.s - b.s);
+    const side = q => (q.x - L.P.x) * L.n.x + (q.y - L.P.y) * L.n.y;
+    if (hits.length < 2) {
+      const c = poly.reduce((a, q) => ({ x: a.x + q.x / N, y: a.y + q.y / N }), { x: 0, y: 0 });
+      return side(c) >= 0 ? [poly, [], null] : [[], poly, null];
+    }
+    const h0 = hits[0], h1 = hits[hits.length - 1];
+    const inner = [{ x: h0.x, y: h0.y }];
+    for (let i = h0.seg + 1; i <= h1.seg; i++) inner.push({ x: pts[i].x, y: pts[i].y });
+    inner.push({ x: h1.x, y: h1.y });
+    const clean = arr => { const o = []; for (const q of arr) { const l = o[o.length - 1]; if (l && Math.abs(l.x - q.x) < 1e-7 && Math.abs(l.y - q.y) < 1e-7) { if (q.e !== undefined) l.e = q.e; continue; } o.push(q); } if (o.length > 1) { const f = o[0], l = o[o.length - 1]; if (Math.abs(l.x - f.x) < 1e-7 && Math.abs(l.y - f.y) < 1e-7) o.pop(); } return o.length >= 3 ? o : []; };
+    const walk = (from, to) => { const o = []; let i = (from + 1) % N; for (let k = 0; k < N; k++) { o.push({ ...poly[i] }); if (i === to) break; i = (i + 1) % N; } return o; };
+    // Løkke X: kurven fremad, derefter kanten fra h1 til h0
+    const X = inner.map((q, i) => ({ ...q, e: i < inner.length - 1 ? true : poly[h1.edge].e }));
+    const bx = walk(h1.edge, h0.edge);
+    const loopX = clean([...X, ...bx]);
+    const Y = inner.slice().reverse().map((q, i, a) => ({ ...q, e: i < a.length - 1 ? true : poly[h0.edge].e }));
+    const by = walk(h0.edge, h1.edge);
+    const loopY = clean([...Y, ...by]);
+    const avg = arr => arr.length ? arr.reduce((a, q) => a + side(q), 0) / arr.length : 0;
+    const sx = avg(bx), sy = avg(by);
+    return sx >= sy ? [loopX, loopY, inner] : [loopY, loopX, inner];
+  }
+
   // Beregn felter og skillelinjer. W,H = designstørrelse. opt: {margin, gap, bleed}
   function computeLayout(tree, W, H, opt) {
     const m = opt.margin || 0, gap = opt.gap || 0, bleed = opt.bleed || 0;
@@ -170,6 +243,12 @@ const G = (() => {
       if (!poly.length) { if (node.k === 'leaf') cells.push({ id: node.id, raw: [], poly: [] }); else { leaves(node).forEach(l => cells.push({ id: l.id, raw: [], poly: [] })); } return; }
       if (node.k === 'leaf') { cells.push({ id: node.id, raw: poly }); return; }
       const L = splitLine(node, R);
+      if (node.bend && Math.abs(node.bend) > 1e-4) {
+        const [p0, p1, inner] = splitByCurve(poly, curvePoints(L, node.bend), L);
+        dividers.push({ id: node.id, node, seg: inner ? [inner[0], inner[inner.length - 1]] : null, pts: inner, region: poly });
+        rec(node.c[0], p0); rec(node.c[1], p1);
+        return;
+      }
       const seg = lineInPoly(L.P, L.d, poly);
       dividers.push({ id: node.id, node, seg, region: poly });
       rec(node.c[0], clip(poly, L.P, L.n));
@@ -277,5 +356,5 @@ const G = (() => {
   }
 
   return { M, area, bbox, clip, offsetPoly, pointInPoly, segDist, lineInPoly, splitLine, rectPoly, leaves, splits, findNode,
-    computeLayout, validLayout, polyPath, ellipsePath, shapePath, txPath, pathPoints, pathToSvg, imageMatrix, matrixScale, clampFocus };
+    computeLayout, validLayout, curvePoints, polyPath, ellipsePath, shapePath, txPath, pathPoints, pathToSvg, imageMatrix, matrixScale, clampFocus };
 })();

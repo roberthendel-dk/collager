@@ -16,11 +16,11 @@ Filen indeholder `<meta name="robots" content="noindex, nofollow">`. Det beder s
 
 - **Billede i billede** ligger øverst i panelet med 12 skabeloner. Der er 8 masker: rektangel, kvadrat, cirkel, ellipse, afrundet rektangel, trekant, parallelogram og sekskant. Hvert billede kan have kant og skygge, og en detalje kan vises forstørret: du peger på stedet i billedet, og markering, forstørrelse og forbindelseslinje følger med.
 - **Layouts:** 45 i alt: 29 traditionelle, 10 skrå, 5 før/efter og ét med et enkelt hovedbillede. Dertil frit gitter, automatisk layout ud fra billedernes proportioner og frit layout uden felter.
-- **Skillelinjer** kan trækkes direkte på arbejdsfladen, både hele linjen og dens endepunkter. Placering, vinkel, start og slut kan også indtastes som tal. Indstillingerne kan være fælles for alle linjer eller individuelle, og linjen kan være fuld, stiplet eller prikket.
+- **Skillelinjer** kan trækkes direkte på arbejdsfladen, både hele linjen og dens endepunkter. Placering, vinkel, start og slut kan også indtastes som tal. Linjerne kan bues ved at trække i kvadratet på midten eller med skyderen Bue, og billedmaskerne følger buen. Indstillingerne kan være fælles for alle linjer eller individuelle, og linjen kan være fuld, stiplet eller prikket.
 - **Billedafstand, skillelinje og billedkant** er tre uafhængige egenskaber. Skrå linjer giver ens afstand og samme linjetykkelse som lige linjer.
 - **Billedbibliotek** med pixelmål, filtype, kreditering fra EXIF og antal placeringer. Ubrugte billeder er markeret.
 - **Ikke-destruktiv redigering:** beskæring, zoom, fokus, rotation, spejlvending, udfyld/tilpas, lysstyrke, kontrast, mætning og sort-hvid. Originalfilen ændres aldrig.
-- **Tekst og grafik:** overskrift, underoverskrift, billedtekst, fotokreditering, nummerering, logo, vandmærke, fritekst, linje, rektangel, cirkel og trekant.
+- **Tekst og grafik:** overskrift, underoverskrift, billedtekst, fotokreditering, nummerering, logo, vandmærke, fritekst, linje, buet linje, rektangel, cirkel og trekant.
 - **Lagpanel:** lag kan vælges, skjules, låses, omdøbes, duplikeres, slettes og flyttes i rækkefølgen (også ved at trække).
 - **Formater:** 1:1, 4:5, 5:4, 9:16, 16:9, 3:2, 2:3, 4:3, 3:4 og 21:9 samt A3, A4 og A5. Desuden egne mål i pixels eller millimeter, og egne gemte formater som fx spaltebredder.
 - **Eksport** i JPEG, PNG, WebP, PDF og SVG, gengivet på ny fra originalfilerne:

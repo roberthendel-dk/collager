@@ -26,8 +26,14 @@ Første udgave af Collage som selvstændigt værktøj.
 - Egne skabeloner (med eller uden fotos) med favoritter, omdøbning, duplikering, sletning, import og eksport. Egne formater og egne eksportindstillinger gemmes i localStorage.
 - Fortryd og gentag, tastaturgenveje, lys og mørk tilstand, fuldskærm, Hjælp, responsivt design med skuffer, touch og knibebevægelser.
 
+### Tilføjet efter første udgave
+- Buede skillelinjer (billedmaskerne følger buen, også med billedafstand) og buet grafisk linje.
+- Forstørret detalje, der peger på et sted i billedet, med markering og forbindelseslinje.
+- Ny collagetype rydder de gamle lag.
+- Gem spørger om projektnavn første gang.
+
 ### Ikke implementeret (forberedt i arkitekturen)
-- Buede eller frit krydsende skillelinjer og linjer med fælles knudepunkter. Maskemotoren arbejder allerede med vilkårlige konvekse polygoner og linjer gennem to punkter. Træet skal erstattes af en planar graf for at understøtte det.
+- Frit krydsende skillelinjer og linjer med fælles knudepunkter. Maskemotoren arbejder allerede med vilkårlige konvekse polygoner og linjer gennem to punkter. Træet skal erstattes af en planar graf for at understøtte det.
 - Import af egne skrifttyper og indlejring af egne skrifttyper i PDF. PDF bruger i dag standardfonte: Helvetica, Times og Courier.
 - CMYK og PDF/X tilbydes ikke, fordi farvestyringen ikke er valideret.
 - Import af Grafisk Legeplads-projekter (se TESTRAPPORT.md).

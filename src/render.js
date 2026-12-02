@@ -143,6 +143,17 @@ const R = (() => {
       const ls = lineStyle(P, d.id);
       if (!(ls.width > 0) || !(ls.opacity > 0)) continue;
       let [a, b] = d.seg;
+      if (d.pts) {
+        const pts = d.pts.map(q => ({ ...q }));
+        if (bleed > 0 && st.margin <= 0) {
+          const onEdge = q => q.x <= 0.5 || q.y <= 0.5 || q.x >= W - 0.5 || q.y >= H - 0.5, e = bleed * 2;
+          const ext = (q, r) => { const dx = q.x - r.x, dy = q.y - r.y, l = Math.hypot(dx, dy) || 1; return { x: q.x + dx / l * e, y: q.y + dy / l * e }; };
+          if (onEdge(pts[0])) pts[0] = ext(pts[0], pts[1]);
+          const n = pts.length - 1; if (onEdge(pts[n])) pts[n] = ext(pts[n], pts[n - 1]);
+        }
+        dl.push({ t: 'path', key: 'div:' + d.id, d: pts.map((q, i) => [i ? 'L' : 'M', q.x, q.y]), stroke: col(ls.color), strokeW: ls.width, strokeOp: ls.opacity, dash: dashFor(ls.style, ls.width), cap: ls.style === 'dotted' ? 'round' : 'butt', join: 'round' });
+        continue;
+      }
       if (bleed > 0 && st.margin <= 0) {
         const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, e = bleed * 2;
         const onEdge = p => p.x <= 0.5 || p.y <= 0.5 || p.x >= W - 0.5 || p.y >= H - 0.5;
@@ -198,7 +209,8 @@ const R = (() => {
       } else if (L.type === 'shape') {
         const sh = L.shadow && L.shadow.on ? { ...L.shadow, color: col(L.shadow.color) } : null;
         if (L.shape === 'line') {
-          const d = G.txPath([['M', -L.w / 2, 0], ['L', L.w / 2, 0]], base);
+          const bq = -2 * (L.bend || 0) * L.w, k2 = 2 / 3;
+          const d = G.txPath(L.bend ? [['M', -L.w / 2, 0], ['C', -L.w / 2 + k2 * (L.w / 2), k2 * bq, L.w / 2 + k2 * (-L.w / 2), k2 * bq, L.w / 2, 0]] : [['M', -L.w / 2, 0], ['L', L.w / 2, 0]], base);
           dl.push({ t: 'path', key: 'layer:' + L.id, d, stroke: col(L.stroke), strokeW: L.strokeW, strokeOp: (L.strokeOp ?? 1) * op, dash: dashFor(L.style, L.strokeW), cap: L.style === 'dotted' ? 'round' : 'butt', shadow: sh });
         } else {
           const d = G.txPath(G.shapePath(L.shape, L.w, L.h, L.radius || 0), base);

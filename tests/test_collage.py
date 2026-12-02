@@ -271,6 +271,26 @@ async def t_lines(t):
     ok(d1 == [30, 20] and d2[1] == 'round', (d1, d2))
     return f'Skrå linje på 20 px måles til {w:.1f} px vinkelret på linjen; individuel farve/tykkelse, tykkelse 0, stiplet og prikket kontrolleret.'
 
+@test('Skillelinjer', 'Buede skillelinjer (træk i bue-håndtag, masker, billedafstand, eksport) og buet grafisk linje')
+async def t_curve(t):
+    await t.load(['a-6000x4000.jpg', 'b-4000x6000.jpg', 'c-3000x2000.png'])
+    await t.layout('t3-bl')
+    await t.ev("(()=>{const C=window.__collage; C.A.sel={k:'div',id:C.A.P.layout.tree.id}; C.changed();})()")
+    await t.pg.wait_for_timeout(100)
+    h = await t.pg.query_selector('#ov [data-h=bend]'); bb = await h.bounding_box()
+    await t.pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); await t.pg.mouse.down()
+    await t.pg.mouse.move(bb['x'] + 70, bb['y'] + 8, steps=8); await t.pg.mouse.up()
+    bend = await t.ev('window.__collage.A.P.layout.tree.bend')
+    ok(bend and bend < -0.05, f'bue-håndtaget virker ikke ({bend})')
+    for g in (0, 40):
+        r = await t.ev(f"(()=>{{const C=window.__collage; C.A.P.style.gap={g}; C.A.P.layout.tree.c[1].bend=0.2; C.changed(); const B=C.R.build(C.A.P,{{imgInfo:C.STORE.info}}); return [B.lay.cells.map(c=>c.poly.length), B.lay.cells.reduce((a,c)=>a+Math.abs(C.G.area(c.raw)),0)];}})()")
+        ok(all(n >= 3 for n in r[0]) and abs(r[1] - 6000000) < 50, f'masker ved afstand {g}: {r}')
+    await t.pg.click('.sec .hd:has-text("Grafiske elementer")'); await t.pg.click('button.btn:has-text("Buet linje")')
+    ok(await t.ev('window.__collage.A.P.layers.at(-1).bend') == 0.2, 'buet linje')
+    for f in ['png', 'pdf', 'svg']:
+        await t.export({'fmt': f, 'size': 'width', 'w': 1200, 'ppi': 72, 'name': 'bue-' + f})
+    return f'Bue-håndtag gav bue {bend:.2f}; felterne dækker fladen uden huller både med og uden billedafstand; buet grafisk linje; eksport PNG/PDF/SVG.'
+
 @test('Skillelinjer', 'Transparente mellemrum (billedafstand uden linjer)')
 async def t_transp(t):
     await t.load(['a-6000x4000.jpg', 'b-4000x6000.jpg'])
@@ -411,6 +431,20 @@ async def t_project(t):
     n = await t.ev('window.__collage.STORE.images.size'); w = await t.ev('[...window.__collage.STORE.images.values()].map(r=>r.w)')
     ok(n == 2 and w == [6000, 2000], (n, w))
     return f'Projektfil ({os.path.getsize(path)//1024} KB) indeholder originalerne; genåbnet med identisk tilstand.'
+
+@test('Projekthåndtering', 'Gem spørger om projektnavn første gang (ikke "Collage.collage")')
+async def t_savename(t):
+    await t.load(['c-3000x2000.png'])
+    async with t.pg.expect_download() as d:
+        await t.pg.click('[data-act=save]'); await t.pg.wait_for_selector('#modal input')
+        sug = await t.pg.input_value('#modal input')
+        await t.pg.fill('#modal input', 'Brand på Axeltorv'); await t.pg.click('#modal .primary')
+    fn = (await d.value).suggested_filename
+    ok(sug.startswith('Collage 20') and fn == 'Brand på Axeltorv.collage', (sug, fn))
+    async with t.pg.expect_download() as d:
+        await t.pg.click('[data-act=save]')
+    ok((await d.value).suggested_filename == 'Brand på Axeltorv.collage', 'anden gang skal den gemme direkte')
+    return f'Forslag "{sug}"; gemt som "{fn}"; næste gem bruger navnet direkte.'
 
 @test('Projekthåndtering', 'Automatisk lagring og gendannelse efter genindlæsning')
 async def t_autosave(t):

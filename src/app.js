@@ -191,7 +191,7 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 function sv(tag, attrs) { const e = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; }
 function pathScreen(path) { return path.map(c => c[0] === 'Z' ? 'Z' : c[0] + c.slice(1).map((v, i) => (i % 2 ? v * A.view.z + A.view.y : v * A.view.z + A.view.x).toFixed(1)).join(' ')).join(''); }
 function layerCorners(L) {
-  const hgt = L.type === 'text' ? (L._h || L.size * 1.4) : L.type === 'shape' && L.shape === 'line' ? Math.max(L.strokeW, 1) : L.h;
+  const hgt = L.type === 'text' ? (L._h || L.size * 1.4) : L.type === 'shape' && L.shape === 'line' ? Math.max(L.strokeW, 1) + Math.abs(L.bend || 0) * L.w * 2 : L.h;
   const m = R.layerBase(L), w = L.w / 2, h = hgt / 2;
   return { m, w, h, pts: [{ x: -w, y: -h }, { x: w, y: -h }, { x: w, y: h }, { x: -w, y: h }].map(p => G.M.ap(m, p)) };
 }
@@ -220,8 +220,12 @@ function drawOverlay() {
   } else if (sel.k === 'div') {
     const d = B.lay.dividers.find(d => d.id === sel.id); if (!d || !d.seg) return;
     const [a, b] = d.seg.map(toScreen);
-    ov.append(sv('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: acc, 'stroke-width': 3, 'stroke-opacity': .6 }));
-    ov.append(sv('circle', { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, r: 6, class: 'h', 'data-h': 'mid', style: 'cursor:move' }));
+    const pts = (d.pts || d.seg).map(toScreen);
+    ov.append(sv('path', { d: 'M' + pts.map(q => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join('L'), fill: 'none', stroke: acc, 'stroke-width': 3, 'stroke-opacity': .6 }));
+    const mp = d.pts ? pts[Math.floor(pts.length / 2)] : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const bh = sv('rect', { x: mp.x - 6, y: mp.y - 6, width: 12, height: 12, transform: `rotate(45 ${mp.x} ${mp.y})`, class: 'h', 'data-h': 'bend', style: 'cursor:pointer' });
+    bh.append(sv('title', {})); bh.firstChild.textContent = 'Træk for at bue linjen';
+    ov.append(bh);
     ov.append(sv('circle', { cx: a.x, cy: a.y, r: 6, class: 'h ep', 'data-h': 'e0', style: 'cursor:crosshair' }));
     ov.append(sv('circle', { cx: b.x, cy: b.y, r: 6, class: 'h ep', 'data-h': 'e1', style: 'cursor:crosshair' }));
   } else if (sel.k === 'layer') {
@@ -277,7 +281,11 @@ function hitDetailMarker(p) {
 function hitDivider(p) {
   const B = A.lastBuild; if (!B) return null;
   let best = null, bd = 8 / A.view.z;
-  for (const d of B.lay.dividers) { if (!d.seg) continue; const dd = G.segDist(p, d.seg[0], d.seg[1]); if (dd < bd) { bd = dd; best = d; } }
+  for (const d of B.lay.dividers) {
+    if (!d.seg) continue;
+    const pts = d.pts || d.seg;
+    for (let i = 0; i < pts.length - 1; i++) { const dd = G.segDist(p, pts[i], pts[i + 1]); if (dd < bd) { bd = dd; best = d; } }
+  }
   return best;
 }
 function hitCell(p) {
@@ -532,6 +540,7 @@ function onDown(e) {
   if (h && A.sel && h.dataset.h === 'dk') { drag = { mode: 'detK', L: layerById(A.sel.id) }; return; }
   if (h && A.sel) {
     const k = h.dataset.h;
+    if (A.sel.k === 'div' && k === 'bend') { const n = findSplit(A.sel.id); drag = { mode: 'bend', node: n, p0: p, c0: n.bend || 0 }; return; }
     if (A.sel.k === 'div') { const n = findSplit(A.sel.id); drag = { mode: k === 'mid' ? 'divMove' : 'divEnd', end: k === 'e1' ? 1 : 0, node: n, p0: p, a0: n.a, b0: n.b, seg: A.lastBuild.lay.dividers.find(d => d.id === n.id).seg }; return; }
     const L = layerById(A.sel.id);
     if (k === 'rot') { drag = { mode: 'rot', L }; return; }
@@ -594,6 +603,14 @@ function onMove(e) {
     L.rot = round(a, 1); changed(true); return;
   }
   if (drag.mode === 'resize') { resizeLayer(drag, p, e.shiftKey, e.altKey); changed(true); return; }
+  if (drag.mode === 'bend') {
+    const n = drag.node, L2 = G.splitLine(n, A.lastBuild.lay.R), len = Math.hypot(L2.d.x, L2.d.y) || 1, nl = Math.hypot(L2.n.x, L2.n.y) || 1;
+    const dist = ((p.x - drag.p0.x) * L2.n.x + (p.y - drag.p0.y) * L2.n.y) / nl;
+    let c = clamp(drag.c0 + dist / len, -0.5, 0.5); if (Math.abs(c) < 0.008) c = 0;
+    const old = n.bend; n.bend = round(c, 4);
+    if (!G.validLayout(A.P.layout.tree, W(), H(), { margin: A.P.style.margin })) n.bend = old;
+    changed(true); return;
+  }
   if (drag.mode === 'divMove') {
     const n = drag.node, R2 = A.lastBuild.lay.R;
     const dd = n.d === 'v' ? (p.x - drag.p0.x) / R2.w : (p.y - drag.p0.y) / R2.h;
