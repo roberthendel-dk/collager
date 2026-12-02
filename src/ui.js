@@ -333,7 +333,7 @@ function collagePanel() {
   const P = A.P, st = P.style, m = Math.min(W(), H());
   const out = [];
   out.push(section('c-fmt', 'Collage', [
-    row('Format', el('span', { style: 'flex:1' }, fmtLabel()), btn('Ændr …', openFormat)),
+    row('Format', el('button', { type: 'button', class: 'fmtval', title: 'Ændr format', onclick: openFormat }, el('span', {}, fmtLabel()), el('span', { class: 'chev', html: '›' }))),
     row('Ydre margen', ...lenRange(() => st.margin, v => { st.margin = v; }, m * 0.25)),
     row('Billedafstand', ...lenRange(() => st.gap, v => { st.gap = v; }, m * 0.1)),
     row('Hjørneradius', ...lenRange(() => st.radius, v => { st.radius = v; }, m * 0.15)),

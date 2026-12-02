@@ -122,6 +122,13 @@ input[type=range]::-moz-range-thumb { width: 11px; height: 11px; border-radius: 
 .bigbtn { width: 100%; height: 32px; border: 1px solid var(--acc); background: transparent; color: var(--acc); border-radius: 4px; cursor: pointer; font-weight: 600; margin: 4px 0 8px; }
 .bigbtn:hover { background: var(--acc); color: var(--accTx); }
 
+/* Formatknap i Collage-panelet */
+.fmtval { flex: 1; min-width: 0; height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 3px; background: var(--in); color: var(--tx); cursor: pointer; text-align: left; font-variant-numeric: tabular-nums; }
+.fmtval span:first-child { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fmtval .chev { color: var(--tx3); font-size: 15px; line-height: 1; }
+.fmtval:hover { border-color: var(--acc); }
+.fmtval:hover .chev { color: var(--acc); }
+
 /* Miniaturer */
 .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .thumbs.three { grid-template-columns: repeat(3, 1fr); }
@@ -2598,7 +2605,7 @@ function collagePanel() {
   const P = A.P, st = P.style, m = Math.min(W(), H());
   const out = [];
   out.push(section('c-fmt', 'Collage', [
-    row('Format', el('span', { style: 'flex:1' }, fmtLabel()), btn('Ændr …', openFormat)),
+    row('Format', el('button', { type: 'button', class: 'fmtval', title: 'Ændr format', onclick: openFormat }, el('span', {}, fmtLabel()), el('span', { class: 'chev', html: '›' }))),
     row('Ydre margen', ...lenRange(() => st.margin, v => { st.margin = v; }, m * 0.25)),
     row('Billedafstand', ...lenRange(() => st.gap, v => { st.gap = v; }, m * 0.1)),
     row('Hjørneradius', ...lenRange(() => st.radius, v => { st.radius = v; }, m * 0.15)),
