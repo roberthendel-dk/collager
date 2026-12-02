@@ -18,6 +18,7 @@ Overensstemmelsen mellem forhåndsvisning og eksport er målt som gennemsnitlig 
 | Billeder | Udskiftning og flytning mellem billedfelter (drag and drop) | Bestået | Træk fra felt 1 til felt 2 bytter billederne; klik i biblioteket udskifter billedet i det valgte felt. |
 | Collagelayouts | Alle foruddefinerede layouts (traditionelle, asymmetriske, skrå, før/efter) | Bestået | 45 layouts gennemgået; felterne dækker hele fladen uden huller eller overlap (arealkontrol). |
 | Collagelayouts | Skift af layout uden tab af importerede billeder | Bestået | Billedbiblioteket bevares; felternes billeder og beskæring følger med i rækkefølge. |
+| Collagelayouts | Skift af collagetype rydder de gamle lag; samme type bevarer dem | Bestået | Billede i billede → før/efter rydder de indsatte billeder; skift mellem traditionelle layouts bevarer tekst; fortryd virker. |
 | Collagelayouts | Flytning af lige skillelinje med musen; nabofelter tilpasser sig | Bestået | Linje flyttet fra 0.333 til 0.408; næste linje tilpasset proportionalt (0.704). |
 | Collagelayouts | Skrå linje: træk i endepunkt og numerisk vinkel | Bestået | Endepunkt trukket på arbejdsfladen; vinkel indtastet numerisk (−15°) og vist korrekt (10°). |
 | Collagelayouts | Tilføj og fjern billedfelter | Bestået | Felt delt vandret (2→3) og fjernet igen (3→2). |
@@ -34,14 +35,14 @@ Overensstemmelsen mellem forhåndsvisning og eksport er målt som gennemsnitlig 
 | Eksport | JPEG, PNG, WebP, SVG og PDF – pixelmål, PPI-metadata og vektorer | Bestået | JPEG 6000×4000 @300 PPI; PNG 1234 px @150 PPI; WebP 1500×1000; SVG med indlejrede billeder, vektorlinjer og tekst; PDF 720×480 pt (3000 px @300 PPI) med søgbar tekst. |
 | Eksport | Transparent baggrund, brugerdefinerede mål, printmål i mm ved 300 PPI, 4K og 8K | Bestået | A4 210 mm @300 PPI = 2480×3508; 4K (3840) og 8K (7680) længste side; transparent PNG; JPEG med baggrundsfarve. |
 | Eksport | Original opløsning og kvalitetskontrol (ingen opskalering) | Bestået | Original opløsning = skala 0.300: det mindste billede (800×600) gengives 1:1; ved 8K advares om opskalering. |
-| Eksport | Overensstemmelse mellem forhåndsvisning og eksport (canvas, PDF, SVG) | Bestået | Gns. afvigelse (0–255): forhåndsvisning↔PNG 0.11, PNG↔PDF 1.45, PNG↔SVG 0.53. |
+| Eksport | Overensstemmelse mellem forhåndsvisning og eksport (canvas, PDF, SVG) | Bestået | Gns. afvigelse (0–255): forhåndsvisning↔PNG 0.07, PNG↔PDF 1.03, PNG↔SVG 0.40. |
 | Eksport | Hjælpelinjer, markeringer og håndtag kommer ikke med i eksporten | Bestået | Eksport med og uden markering/hjælpelinjer er pixel-identisk. |
-| Eksport | Store fotografiske projekter (6 × 24 MP, ~100 MP eksport) | Bestået | 12000×8000 px (96 MP) JPEG på 1.9 s; 20000 px (267 MP) afvises med forklaring. |
+| Eksport | Store fotografiske projekter (6 × 24 MP, ~100 MP eksport) | Bestået | 12000×8000 px (96 MP) JPEG på 1.8 s; 20000 px (267 MP) afvises med forklaring. |
 | Eksport | Kopiering til udklipsholder og eksportdialogens forudindstillinger | Bestået | Forudindstillinger skifter; PNG kopieret til udklipsholderen; eksport via dialogen gennemført. |
 | Platforme | Tablet (1024×768) og mobil (390×844) med touch: skuffer, layoutvalg, flytning med fingeren, knib-zoom | Bestået | Touch: flytning af billede i billede og knib-zoom virker; 1024×768: zoom 0.17→0.61; 390×844: zoom 0.12→0.44. |
 | Platforme | Lys og mørk tilstand, fuldskærm og Hjælp | Bestået | Tema light→dark; Hjælp viser genvejsoversigt. |
 
-**29 af 29 tests bestået.**
+**30 af 30 tests bestået.**
 
 ## Ikke gennemført
 

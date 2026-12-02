@@ -295,6 +295,7 @@ function sanitizeProject(p, imgOk) {
   const lay = p.layout || {};
   const tree = lay.tree === null ? null : cleanTree(lay.tree);
   P.layout = { id: str(lay.id, 'custom', 40), kind: str(lay.kind, 'trad', 20), tree: lay.tree === null ? null : (tree || d.layout.tree), ba: ['side', 'overlap'].includes(lay.ba) ? lay.ba : null };
+  P.type = ['trad', 'skraa', 'ba', 'free', 'pip'].includes(p.type) ? p.type : (P.layout.ba ? 'ba' : P.layout.tree === null ? 'free' : ['skraa'].includes(P.layout.kind) ? 'skraa' : 'trad');
   P.cells = {};
   for (const l of G.leaves(P.layout.tree)) P.cells[l.id] = cleanT((p.cells || {})[l.id], imgOk);
   P.ba = { sync: !!(p.ba && p.ba.sync), labels: p.ba ? p.ba.labels !== false : true };

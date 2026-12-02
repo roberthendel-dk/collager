@@ -53,6 +53,7 @@ function newProject() {
     style: { margin: 0, gap: 0, radius: 0, bg: '#ffffff', transparent: false },
     lines: { mode: 'shared', width: 12, color: '#ffffff', opacity: 1, style: 'solid' },
     lineStyles: {}, hiddenDiv: {},
+    type: 'trad',
     layout: { id: def.id, kind: def.cat, tree: def.build(), ba: null },
     cells: {}, layers: [],
     ba: { sync: false, labels: true },
@@ -360,6 +361,12 @@ function usedCounts() {
   return m;
 }
 function unusedImages() { const u = usedCounts(); return [...STORE.images.keys()].filter(id => !u.has(id)); }
+// Collagetype: trad, skraa, ba, free eller pip. Skift af type rydder de gamle lag.
+const typeOf = def => !def ? 'trad' : def.cat === 'single' ? 'trad' : def.cat;
+function setType(t, force = false) {
+  if (force || (A.P.type || 'trad') !== t) { A.P.layers = []; A.sel = null; A.crop = false; }
+  A.P.type = t;
+}
 function applyLayout(def, tree) {
   const old = cellOrder();
   const wasBA = !!A.P.layout.ba;
@@ -373,6 +380,7 @@ function applyLayout(def, tree) {
   const extra = [...new Set(un)];
   for (const id of ids) { if (!A.P.cells[id] || !A.P.cells[id].img) { const img = extra.shift(); A.P.cells[id] = Object.assign(A.P.cells[id] || defCell(), { img: img || null }); } }
   if (wasBA && !A.P.layout.ba) A.P.layers = A.P.layers.filter(L => L.role !== 'label');
+  setType(typeOf(def));
   if (A.P.layout.ba) ensureLabels(true);
   A.sel = null; A.crop = false;
   changed();

@@ -156,6 +156,23 @@ async def t_switch(t):
     ok(n == 4 and imgs2 == imgs4[:2] and set(imgs4b) == set(imgs4), (n, imgs2, imgs4, imgs4b))
     return 'Billedbiblioteket bevares; felternes billeder og beskæring følger med i rækkefølge.'
 
+@test('Collagelayouts', 'Skift af collagetype rydder de gamle lag; samme type bevarer dem')
+async def t_typeswitch(t):
+    await t.load(['a-6000x4000.jpg', 'b-4000x6000.jpg', 'c-3000x2000.png'])
+    L = lambda: t.ev("[window.__collage.A.P.type, window.__collage.A.P.layers.map(l=>l.role||l.type)]")
+    await t.pg.click('.sec.pip .thumbs .lt:nth-child(7)')
+    ok((await L()) == ['pip', ['image', 'image']], await L())
+    await t.pg.click('.sec:has(.hd:has-text("Før og efter")) .lt:nth-child(3)')
+    ok((await L()) == ['ba', ['label', 'label']], f'billede i billede blev ikke ryddet: {await L()}')
+    await t.layout('t2-side')
+    ok((await L()) == ['trad', []], await L())
+    await t.pg.click('.sec .hd:has-text("Grafiske elementer")'); await t.pg.click('button.btn:has-text("Billedtekst")')
+    await t.layout('t3-cols')
+    ok((await L()) == ['trad', ['text']], f'tekst forsvandt ved skift inden for samme type: {await L()}')
+    await t.pg.click('[data-act=undo]'); await t.pg.click('[data-act=undo]')
+    ok((await L())[1] == [], await L())
+    return 'Billede i billede → før/efter rydder de indsatte billeder; skift mellem traditionelle layouts bevarer tekst; fortryd virker.'
+
 @test('Collagelayouts', 'Flytning af lige skillelinje med musen; nabofelter tilpasser sig')
 async def t_divmove(t):
     await t.load(['a-6000x4000.jpg', 'b-4000x6000.jpg', 'c-3000x2000.png'])
@@ -276,8 +293,8 @@ async def t_pip(t):
     await t.ev("(()=>{const C=window.__collage; const L=C.A.P.layers.at(-1); L.shape='hexagon'; L.t.zoom=2; L.border.width=0; C.changed(); L.shape='rect'; C.changed();})()")
     L2 = await t.ev("window.__collage.A.P.layers.at(-1)")
     ok(L2['img'] == L['img'] and L2['t']['zoom'] == 2, 'billede/indstillinger mistet ved formskift')
-    await t.pg.click('.sec.pip .thumbs .lt:nth-child(1)')
-    await t.pg.click('.sec.pip .thumbs .lt:nth-child(3)')
+    for i in (1, 2):  # "+ Billede i billede" lægger nye lag oven på
+        await t.pg.click('button.bigbtn'); await t.pg.click(f'#modal .pick .li:nth-child({i})')
     n = await t.ev('window.__collage.A.P.layers.length')
     ok(n == 3, n)
     order0 = await t.ev('window.__collage.A.P.layers.map(l=>l.id)')

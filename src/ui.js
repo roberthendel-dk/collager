@@ -114,8 +114,18 @@ function ensureBase() {
     A.P.cells = { [tree.id]: defCell(nextImg()) };
   }
 }
+function resetSingle() {
+  const main = mainImg() || nextImg();
+  const old = A.P.cells[leafIds()[0]];
+  const tree = LAYOUTS.byId.single.build();
+  A.P.layout = { id: 'single', kind: 'single', tree, ba: null };
+  A.P.cells = { [tree.id]: old && old.img === main ? old : defCell(main) };
+  A.P.lineStyles = {}; A.P.hiddenDiv = {};
+}
 function applyPip(key) {
   const m = Math.min(W(), H()), mg = m * 0.04, P = A.P;
+  setType('pip', true);
+  if (!['overlap', 'free', 'slant'].includes(key)) resetSingle();
   const mk = (o) => newImageLayer(o.img !== undefined ? o.img : nextImg(o.skip || []), o);
   const corner = (ax, ay, w, img) => {
     const L = mk({ w, img }); L.x = ax > 0 ? W() - mg - L.w / 2 : ax < 0 ? mg + L.w / 2 : W() / 2; L.y = ay > 0 ? H() - mg - L.h / 2 : ay < 0 ? mg + L.h / 2 : H() / 2; return L;
@@ -153,7 +163,7 @@ function applyPip(key) {
       break;
     }
     case 'slant': {
-      const def = LAYOUTS.byId['s2-v']; applyLayout(def);
+      const def = LAYOUTS.byId['s2-v']; applyLayout(def); P.type = 'pip';
       const d = m * 0.34; const L = mk({ w: d, h: d, shape: 'circle', name: 'Indsat billede', border: { width: Math.round(m * 0.012), color: '#ffffff', opacity: 1 } });
       L.x = W() / 2; L.y = H() / 2; added.push(L); break;
     }
@@ -177,7 +187,7 @@ function renderLeft() {
     el('button', { class: 'bigbtn', type: 'button', onclick: () => addPipQuick() }, '+ Billede i billede'), pipThumbs,
   ], { cls: 'pip' }));
   // 2. Billeder
-  left.append(section('lib', `Billeder${nImgs ? ' (' + nImgs + ')' : ''}`, libraryBody(), { tools: [btn('import', () => $('#fileImg').click(), { title: 'Importér billeder' })] }));
+  left.append(section('lib', `Billeder${nImgs ? ' (' + nImgs + ')' : ''}`, libraryBody()));
   // 3. Traditionelle
   const trad = [];
   const groups = [[2, 'To billeder'], [3, 'Tre billeder'], [4, 'Fire billeder'], [5, 'Flere billeder']];
@@ -193,7 +203,7 @@ function renderLeft() {
   left.append(section('skraa', 'Skrå collager', [thumbGrid(LAYOUTS.list.filter(l => l.cat === 'skraa'), cur, sug), el('div', { class: 'note' }, 'Træk i en linje for at flytte den, eller i dens endepunkter for at ændre hældningen.')]));
   left.append(section('ba', 'Før og efter', [thumbGrid(LAYOUTS.list.filter(l => l.cat === 'ba'), cur, 0, true)]));
   left.append(section('free', 'Frit layout', [el('div', { class: 'btns' },
-    btn('Tom collage', () => { A.P.layout = { id: 'free', kind: 'free', tree: null, ba: null }; A.P.cells = {}; A.sel = null; changed(); }, { title: 'Tom arbejdsflade uden felter' }),
+    btn('Tom collage', () => { setType('free', true); A.P.layout = { id: 'free', kind: 'free', tree: null, ba: null }; A.P.cells = {}; A.sel = null; changed(); }, { title: 'Tom arbejdsflade uden felter' }),
     btn('Bordlayout', () => applyPip('free'), { title: 'Fotografier placeret som på et bord' })),
   el('div', { class: 'note' }, 'Træk billeder fra biblioteket ind på arbejdsfladen for at placere dem frit.')], { closed: true }));
   left.append(section('gfx', 'Grafiske elementer', graphicsBody(), { closed: true }));
@@ -226,6 +236,7 @@ function autoLayout() {
   const asp = ids.map(id => { const i = STORE.info(id); return i.w / i.h; });
   const tree = LAYOUTS.auto(asp, W() / H());
   const leaves = G.leaves(tree);
+  setType('trad');
   A.P.layout = { id: 'auto', kind: 'trad', tree, ba: null }; A.P.cells = {}; A.P.lineStyles = {};
   leaves.forEach((l, i) => { A.P.cells[l.id] = defCell(ids[i] || null); });
   A.sel = null; changed();
@@ -241,8 +252,8 @@ function libraryBody() {
   else if (s === 'size') list.sort((a, b) => b.w * b.h - a.w * a.h);
   else if (s === 'unused') list.sort((a, b) => (used.get(a.id) || 0) - (used.get(b.id) || 0));
   else list.sort((a, b) => a.added - b.added);
-  const tools = el('div', { class: 'libtools' },
-    btn('Importér …', () => $('#fileImg').click(), { title: 'Importér billeder' }),
+  const imp = el('button', { class: 'bigbtn', type: 'button', title: 'Importér billeder – eller træk dem ind på arbejdsfladen', onclick: () => { $('#fileImg').dataset.mode = ''; $('#fileImg').click(); } }, '+ Importér billeder');
+  const tools = list.length < 2 ? null : el('div', { class: 'libtools' },
     selIn([['added', 'Importrækkefølge'], ['name', 'Navn'], ['size', 'Opløsning'], ['unused', 'Ubrugte først']], () => s, v => { A.ui.libSort = v; saveUi(); renderLeft(); }, { label: 'Sortering' }),
   );
   const grid = el('div', { class: 'lib' });
@@ -258,7 +269,7 @@ function libraryBody() {
     grid.append(it);
   }
   const unusedN = list.filter(r => !used.get(r.id)).length;
-  return [tools, grid, el('div', { class: 'libinfo' }, list.length ? `${list.length} billeder · ${unusedN} ubrugte. Klik for at indsætte i det valgte felt, eller træk et billede ind.` : 'Ingen billeder endnu. Træk filer ind, vælg Importér, eller indsæt fra udklipsholderen.'),
+  return [imp, tools, grid, el('div', { class: 'libinfo' }, list.length ? `${list.length} billeder · ${unusedN} ubrugte. Klik for at indsætte i det valgte felt, eller træk et billede ind.` : 'Ingen billeder endnu. Træk filer ind, vælg Importér, eller indsæt fra udklipsholderen.'),
     unusedN ? el('div', { class: 'btns' }, btn('Fjern ubrugte', () => { for (const r of list) if (!used.get(r.id)) STORE.remove(r.id); changed(); toast('Ubrugte billeder er fjernet fra biblioteket.'); })) : null];
 }
 function useLibraryImage(id) {
