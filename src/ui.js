@@ -82,6 +82,7 @@ function layoutThumb(tree, o = {}) {
   return s + '</svg>';
 }
 const PIP_SVG = {
+  single: '<rect class="c" width="60" height="40"/>',
   br: '<rect class="c" width="60" height="40"/><rect class="p" x="38" y="24" width="18" height="12"/>',
   bl: '<rect class="c" width="60" height="40"/><rect class="p" x="4" y="24" width="18" height="12"/>',
   tr: '<rect class="c" width="60" height="40"/><rect class="p" x="38" y="4" width="18" height="12"/>',
@@ -96,6 +97,7 @@ const PIP_SVG = {
   free: '<rect class="bgr" width="60" height="40"/><rect class="c" x="5" y="5" width="20" height="14" transform="rotate(-5 15 12)"/><rect class="c" x="33" y="4" width="20" height="15" transform="rotate(4 43 11)"/><rect class="p" x="14" y="20" width="22" height="16" transform="rotate(3 25 28)"/><rect class="c" x="38" y="21" width="16" height="13" transform="rotate(-7 46 27)"/>',
 };
 const PIP = [
+  ['single', 'Ét hovedbillede'],
   ['br', 'Lille billede nederst til højre'], ['bl', 'Lille billede nederst til venstre'], ['tr', 'Lille billede øverst til højre'], ['tl', 'Lille billede øverst til venstre'],
   ['center', 'Centreret billede'], ['circle', 'Cirkulært billede'], ['two', 'To mindre billeder'], ['three', 'Tre mindre billeder'],
   ['detail', 'Forstørret detalje'], ['overlap', 'Overlappende billeder'], ['slant', 'Skrå collage med indsat billede'], ['free', 'Frit layout med overlappende lag'],
@@ -132,6 +134,7 @@ function applyPip(key) {
   };
   const added = [];
   switch (key) {
+    case 'single': break;
     case 'br': case 'bl': case 'tr': case 'tl': ensureBase(); added.push(corner(key[1] === 'r' ? 1 : -1, key[0] === 'b' ? 1 : -1, W() * 0.3)); break;
     case 'center': ensureBase(); added.push(corner(0, 0, W() * 0.42)); break;
     case 'circle': { ensureBase(); const d = m * 0.36; const L = mk({ w: d, h: d, shape: 'circle', name: 'Cirkulært billede' }); L.x = W() - mg - d / 2; L.y = H() - mg - d / 2; added.push(L); break; }
@@ -176,7 +179,8 @@ function applyPip(key) {
   if (added.length) A.sel = { k: 'layer', id: added[added.length - 1].id };
   A.crop = false;
   changed();
-  if (!STORE.images.size) toast('Tilføj billeder – træk dem ind i de grå felter, eller dobbeltklik på et felt.');
+  if (key === 'single') toast('Tilføj indsatte billeder med + Billede i billede.', '', 4500);
+  else if (!STORE.images.size) toast('Tilføj billeder – træk dem ind i de grå felter, eller dobbeltklik på et felt.');
 }
 
 // ---------- Venstre panel ----------
@@ -188,7 +192,7 @@ function renderLeft() {
   left.append(section('lib', `Billeder${nImgs ? ' (' + nImgs + ')' : ''}`, libraryBody()));
   // 2. Billede i billede
   const pipThumbs = el('div', { class: 'thumbs' });
-  for (const [k, name] of PIP) pipThumbs.append(el('button', { class: 'lt', title: name, 'aria-label': name, type: 'button', html: `<svg viewBox="0 0 60 40">${PIP_SVG[k]}</svg>`, onclick: () => applyPip(k) }));
+  for (const [k, name] of PIP) pipThumbs.append(el('button', { class: 'lt' + (k === 'single' && A.P.type === 'pip' && A.P.layout.id === 'single' ? ' on' : ''), title: name, 'aria-label': name, type: 'button', html: `<svg viewBox="0 0 60 40">${PIP_SVG[k]}</svg>`, onclick: () => applyPip(k) }));
   left.append(section('pip', 'Billede i billede', [
     el('button', { class: 'bigbtn', type: 'button', onclick: () => addPipQuick() }, '+ Billede i billede'), pipThumbs,
   ], { cls: 'pip' }));

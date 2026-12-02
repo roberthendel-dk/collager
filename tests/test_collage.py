@@ -160,7 +160,7 @@ async def t_switch(t):
 async def t_typeswitch(t):
     await t.load(['a-6000x4000.jpg', 'b-4000x6000.jpg', 'c-3000x2000.png'])
     L = lambda: t.ev("[window.__collage.A.P.type, window.__collage.A.P.layers.map(l=>l.role||l.type)]")
-    await t.pg.click('.sec.pip .thumbs .lt:nth-child(7)')
+    await t.pg.click('.sec.pip .thumbs .lt:nth-child(8)')
     ok((await L()) == ['pip', ['image', 'image']], await L())
     await t.pg.click('.sec:has(.hd:has-text("Før og efter")) .lt:nth-child(3)')
     ok((await L()) == ['ba', ['label', 'label']], f'billede i billede blev ikke ryddet: {await L()}')
@@ -307,7 +307,7 @@ async def t_transp(t):
 async def t_pip(t):
     await t.load(['a-6000x4000.jpg', 'b-4000x6000.jpg', 'c-3000x2000.png'])
     await t.layout('single')
-    await t.pg.click('.sec.pip .thumbs .lt:nth-child(6)')  # cirkulært
+    await t.pg.click('.sec.pip .thumbs .lt:nth-child(7)')  # cirkulært
     L = await t.ev("window.__collage.A.P.layers.at(-1)")
     ok(L['shape'] == 'circle' and L['img'], L)
     await t.ev("(()=>{const C=window.__collage; const L=C.A.P.layers.at(-1); L.shape='hexagon'; L.t.zoom=2; L.border.width=0; C.changed(); L.shape='rect'; C.changed();})()")
@@ -341,7 +341,7 @@ async def t_pip(t):
 async def t_detail(t):
     await t.load(['f-800x600.jpg'])
     await t.ev("window.__collage.setFormat({w:800,h:600,unit:'px',ppi:300,label:''})")
-    await t.pg.click('.sec.pip .thumbs .lt:nth-child(9)')
+    await t.pg.click('.sec.pip .thumbs .lt:nth-child(10)')
     ok(await t.ev('!!window.__collage.A.pickDetail'), 'pegetilstand blev ikke aktiveret')
     pt = await t.screen({'x': 50, 'y': 37})  # den røde markør øverst til venstre
     await t.pg.mouse.click(pt['x'], pt['y'])
@@ -357,11 +357,25 @@ async def t_detail(t):
         await t.export({'fmt': f, 'size': 'scale', 'scale': 1, 'name': 'detalje-' + f})
     return 'Klik på billedet vælger detaljen; midten af forstørrelsen viser præcis det udpegede område; eksport i alle formater.'
 
+@test('Billede i billede', 'Ét hovedbillede som udgangspunkt for billede i billede')
+async def t_pipsingle(t):
+    await t.load(['a-6000x4000.jpg', 'b-4000x6000.jpg'])
+    await t.layout('t2-side')
+    await t.pg.click('.sec.pip .thumbs .lt:nth-child(5)')
+    ok(await t.ev('window.__collage.A.P.layers.length') == 1, 'forudsætning')
+    await t.pg.click('.sec.pip .thumbs .lt:nth-child(1)')
+    r = await t.ev("[window.__collage.A.P.type, window.__collage.A.P.layout.id, window.__collage.A.P.layers.length, Object.values(window.__collage.A.P.cells)[0].img === [...window.__collage.STORE.images.keys()][0]]")
+    ok(r == ['pip', 'single', 0, True], r)
+    await t.pg.click('button.bigbtn:has-text("Billede i billede")'); await t.pg.click('#modal .pick .li:nth-child(2)')
+    r2 = await t.ev("[window.__collage.A.P.type, window.__collage.A.P.layers.length]")
+    ok(r2 == ['pip', 1], r2)
+    return 'Ét hovedbillede uden indsatte billeder; + Billede i billede lægger derefter billeder oven på.'
+
 @test('Billede i billede', 'Skalering med håndtag, magnetisk placering og præcis indtastning')
 async def t_pip2(t):
     await t.load(['a-6000x4000.jpg', 'b-4000x6000.jpg'])
     await t.layout('single')
-    await t.pg.click('.sec.pip .thumbs .lt:nth-child(5)')  # centreret
+    await t.pg.click('.sec.pip .thumbs .lt:nth-child(6)')  # centreret
     L = await t.ev('window.__collage.A.P.layers.at(-1)')
     h = await t.pg.query_selector('#ov [data-h=se]'); bb = await h.bounding_box()
     await t.pg.mouse.move(bb['x'] + 4, bb['y'] + 4); await t.pg.mouse.down(); await t.pg.mouse.move(bb['x'] + 60, bb['y'] + 60, steps=6); await t.pg.mouse.up()
@@ -414,7 +428,7 @@ async def t_undo(t):
 async def t_project(t):
     await t.load(['a-6000x4000.jpg', 'e-exif-rot6.jpg'])
     await t.layout('s2-v')
-    await t.pg.click('.sec.pip .thumbs .lt:nth-child(6)')
+    await t.pg.click('.sec.pip .thumbs .lt:nth-child(7)')
     await t.ev("(()=>{const C=window.__collage; C.A.P.name='Testprojekt'; C.A.P.style.gap=20; C.changed();})()")
     s1 = await t.state()
     async with t.pg.expect_download() as d:
@@ -566,7 +580,7 @@ async def t_match(t):
     await t.load(['a-6000x4000.jpg', 'b-4000x6000.jpg', 'c-3000x2000.png'])
     await t.layout('s3-mix')
     await t.ev("(()=>{const C=window.__collage; C.A.P.style.gap=30; C.A.P.lines={mode:'shared',width:10,color:'#ffffff',opacity:1,style:'dashed'}; C.changed();})()")
-    await t.pg.click('.sec.pip .thumbs .lt:nth-child(6)')
+    await t.pg.click('.sec.pip .thumbs .lt:nth-child(7)')
     await t.ev("(()=>{const C=window.__collage; const L=C.A.P.layers.at(-1); L.shadow.on=true; L.border.color='#ff8800'; L.rot=12; C.changed();})()")
     await t.pg.click('.sec .hd:has-text("Grafiske elementer")'); await t.pg.click('button.btn:has-text("Billedtekst")')
     # forhåndsvisning (preview-billeder) gengivet i samme størrelse
@@ -639,7 +653,7 @@ async def t_mobile(t):
         if w < 820:
             await pg.tap('[data-act=mLeft]'); await pg.wait_for_timeout(250)
             ok(await pg.evaluate("document.querySelector('#app').classList.contains('mLeft')"), 'skuffen åbner ikke')
-        await pg.tap('.sec.pip .thumbs .lt:nth-child(6)'); await pg.wait_for_timeout(200)
+        await pg.tap('.sec.pip .thumbs .lt:nth-child(7)'); await pg.wait_for_timeout(200)
         if w < 820: await pg.tap('#scrim', position={'x': w - 15, 'y': 200})
         L = await pg.evaluate('window.__collage.A.P.layers.at(-1)')
         c = await tt.screen({'x': L['x'], 'y': L['y']})

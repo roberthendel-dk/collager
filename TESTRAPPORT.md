@@ -28,6 +28,7 @@ Overensstemmelsen mellem forhåndsvisning og eksport er målt som gennemsnitlig 
 | Skillelinjer | Transparente mellemrum (billedafstand uden linjer) | Bestået | Mellemrum på 40 px er gennemsigtigt i PNG; felterne er uigennemsigtige. Ingen dobbeltkanter (linjebredde 0). |
 | Billede i billede | Cirkulært og rektangulært billede, formskift, kant, skygge, rotation og lag | Bestået | Cirkel, formskift (sekskant→rektangel) uden tab, tre overlappende lag, lagrækkefølge, rotation med håndtag (90°), kant og skygge. |
 | Billede i billede | Forstørret detalje: peg på stedet, træk markeringen, forstørrelse og eksport | Bestået | Klik på billedet vælger detaljen; midten af forstørrelsen viser præcis det udpegede område; eksport i alle formater. |
+| Billede i billede | Ét hovedbillede som udgangspunkt for billede i billede | Bestået | Ét hovedbillede uden indsatte billeder; + Billede i billede lægger derefter billeder oven på. |
 | Billede i billede | Skalering med håndtag, magnetisk placering og præcis indtastning | Bestået | Hjørnehåndtag skalerer med låste proportioner; magnetisk placering ved midterlinjen; X indtastet; hurtig placering. |
 | Projekthåndtering | Fortryd og gentag (knapper og genveje) | Bestået | Ctrl+Z, Ctrl+Shift+Z, knapper, Ctrl+D, Shift+pil, Delete; Backspace i tekstfelt sletter ikke laget. |
 | Projekthåndtering | Gem og genåbn projekt (med originalbilleder) | Bestået | Projektfil (653 KB) indeholder originalerne; genåbnet med identisk tilstand. |
@@ -40,12 +41,12 @@ Overensstemmelsen mellem forhåndsvisning og eksport er målt som gennemsnitlig 
 | Eksport | Original opløsning og kvalitetskontrol (ingen opskalering) | Bestået | Original opløsning = skala 0.300: det mindste billede (800×600) gengives 1:1; ved 8K advares om opskalering. |
 | Eksport | Overensstemmelse mellem forhåndsvisning og eksport (canvas, PDF, SVG) | Bestået | Gns. afvigelse (0–255): forhåndsvisning↔PNG 0.07, PNG↔PDF 1.03, PNG↔SVG 0.40. |
 | Eksport | Hjælpelinjer, markeringer og håndtag kommer ikke med i eksporten | Bestået | Eksport med og uden markering/hjælpelinjer er pixel-identisk. |
-| Eksport | Store fotografiske projekter (6 × 24 MP, ~100 MP eksport) | Bestået | 12000×8000 px (96 MP) JPEG på 2.1 s; 20000 px (267 MP) afvises med forklaring. |
+| Eksport | Store fotografiske projekter (6 × 24 MP, ~100 MP eksport) | Bestået | 12000×8000 px (96 MP) JPEG på 1.9 s; 20000 px (267 MP) afvises med forklaring. |
 | Eksport | Kopiering til udklipsholder og eksportdialogens forudindstillinger | Bestået | Forudindstillinger skifter; PNG kopieret til udklipsholderen; eksport via dialogen gennemført. |
 | Platforme | Tablet (1024×768) og mobil (390×844) med touch: skuffer, layoutvalg, flytning med fingeren, knib-zoom | Bestået | Touch: flytning af billede i billede og knib-zoom virker; 1024×768: zoom 0.17→0.61; 390×844: zoom 0.12→0.44. |
 | Platforme | Lys og mørk tilstand, fuldskærm og Hjælp | Bestået | Tema light→dark; Hjælp viser genvejsoversigt. |
 
-**33 af 33 tests bestået.**
+**34 af 34 tests bestået.**
 
 ## Ikke gennemført
 
