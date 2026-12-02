@@ -171,7 +171,8 @@ function render() {
   ctx.restore();
   drawOverlay();
   $('#zoomlabel').textContent = Math.round(v.z * 100) + ' %';
-  $('#empty').classList.toggle('hidden', STORE.images.size > 0 || A.P.layers.length > 0);
+  if (STORE.images.size > 0 || A.P.layers.length > 0) A.showEmpty = false;
+  $('#empty').classList.toggle('hidden', !A.showEmpty);
 }
 function drawPlaceholder(c, p) {
   c.save(); R.tracePath(c, p.clip);
@@ -485,6 +486,9 @@ let drag = null, spaceDown = false;
 function evPos(e) { const r = vp().getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 function onDown(e) {
   if (e.button === 2) return;
+  if (e.target.closest && e.target.closest('#empty')) return;
+  // Tomt projekt: første klik viser importkortet, næste klik skjuler det igen
+  if (!STORE.images.size && !A.P.layers.length && e.button === 0 && !spaceDown) { A.showEmpty = !A.showEmpty; requestRender(); }
   vp().focus({ preventScroll: true });
   const sp = evPos(e);
   ptrs.set(e.pointerId, sp);
@@ -658,6 +662,7 @@ function onKey(e) {
   if (mod && (k === '+' || k === '=')) { e.preventDefault(); zoomCenter(1.25); return; }
   if (mod && k === '-') { e.preventDefault(); zoomCenter(0.8); return; }
   if (k === ' ') { if (!spaceDown) { spaceDown = true; vp().classList.add('space'); } e.preventDefault(); return; }
+  if (k === 'Escape' && A.showEmpty) { A.showEmpty = false; requestRender(); return; }
   if (k === 'Escape') { if (A.crop) { A.crop = false; refresh(); } else select(null); closeMobile(); return; }
   if (k === 'Enter' && A.sel && (A.sel.k === 'cell' || (layerById(A.sel.id) || {}).type === 'image')) { A.crop = !A.crop; refresh(); return; }
   if ((k === 'Delete' || k === 'Backspace') && A.sel) {
