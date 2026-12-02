@@ -371,6 +371,26 @@ async def t_pipsingle(t):
     ok(r2 == ['pip', 1], r2)
     return 'Ét hovedbillede uden indsatte billeder; + Billede i billede lægger derefter billeder oven på.'
 
+@test('Billede i billede', 'Tegnet ring: som detaljemarkering og som grafisk element, rød som standard, valgfri farve')
+async def t_ring(t):
+    await t.load(['f-800x600.jpg'])
+    await t.ev("window.__collage.setFormat({w:800,h:600,unit:'px',ppi:300,label:''})")
+    await t.pg.click('.sec.pip .thumbs .lt:nth-child(10)')
+    pt = await t.screen({'x': 400, 'y': 300}); await t.pg.mouse.click(pt['x'], pt['y'])
+    await t.pg.click('#props .seg button:has-text("Tegnet ring")')
+    dl = await t.ev("(()=>{const C=window.__collage; return C.R.build(C.A.P,{imgInfo:C.STORE.info}).dl.filter(p=>p.key&&p.key.startsWith('det')).map(p=>[p.key.slice(0,4),p.stroke,p.cap]);})()")
+    ok(['detm', '#e3261c', 'round'] in dl, dl)
+    await t.pg.click('#props .seg button:has-text("Hvid")')
+    ok(await t.ev('window.__collage.A.P.layers[0].detail.color') == '#ffffff', 'hurtigvalg af farve')
+    await t.pg.click('.sec .hd:has-text("Grafiske elementer")'); await t.pg.click('button.btn:has-text("Tegnet ring")')
+    L = await t.ev('window.__collage.A.P.layers.at(-1)')
+    ok(L['shape'] == 'drawn' and L['stroke'] == '#e3261c', L)
+    await t.pg.click('#props .seg button:has-text("Gul")')
+    ok(await t.ev('window.__collage.A.P.layers.at(-1).stroke') == '#ffd400', 'farve på grafisk ring')
+    for f in ['png', 'pdf', 'svg']:
+        await t.export({'fmt': f, 'size': 'scale', 'scale': 1, 'ppi': 72, 'name': 'ring-' + f})
+    return 'Tegnet ring som detaljemarkering og grafisk element; rød som standard; hurtigvalg (hvid, gul) og fri farve; eksport PNG/PDF/SVG.'
+
 @test('Billede i billede', 'Skalering med håndtag, magnetisk placering og præcis indtastning')
 async def t_pip2(t):
     await t.load(['a-6000x4000.jpg', 'b-4000x6000.jpg'])

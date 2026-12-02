@@ -682,6 +682,26 @@ const G = (() => {
       default: return polyPath(rectPoly(x, y, w, h), radius);
     }
   }
+  // Håndtegnet ellipse (som en tusch-ring): lidt ujævn, starter øverst til venstre og overlapper sig selv
+  function seedOf(str) { let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rng(seed) { let a = seed || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function drawnEllipse(rx, ry, seed = 1) {
+    const r = rng(seed), start = -2.35 + r() * 0.35, sweep = Math.PI * 2 + 0.32 + r() * 0.3;
+    const p1 = r() * 6, p2 = r() * 6, tilt = -0.06 + r() * 0.04, N = 44, pts = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, a = start + sweep * t;
+      const wob = 1 + 0.035 * Math.sin(3 * a + p1) + 0.018 * Math.sin(5 * a + p2);
+      const drift = 1 + (t - 0.5) * 0.09;
+      const x = Math.cos(a) * rx * wob * drift, y = Math.sin(a) * ry * wob * drift;
+      pts.push({ x: x * Math.cos(tilt) - y * Math.sin(tilt), y: x * Math.sin(tilt) + y * Math.cos(tilt) });
+    }
+    const out = [['M', pts[0].x, pts[0].y]];
+    for (let i = 0; i < N; i++) {
+      const q0 = pts[i - 1] || pts[i], q1 = pts[i], q2 = pts[i + 1], q3 = pts[i + 2] || q2;
+      out.push(['C', q1.x + (q2.x - q0.x) / 6, q1.y + (q2.y - q0.y) / 6, q2.x - (q3.x - q1.x) / 6, q2.y - (q3.y - q1.y) / 6, q2.x, q2.y]);
+    }
+    return out;
+  }
   function txPath(path, m) {
     return path.map(c => {
       if (c[0] === 'Z') return c;
@@ -729,7 +749,7 @@ const G = (() => {
   }
 
   return { M, area, bbox, clip, offsetPoly, pointInPoly, segDist, lineInPoly, splitLine, rectPoly, leaves, splits, findNode,
-    computeLayout, validLayout, curvePoints, polyPath, ellipsePath, shapePath, txPath, pathPoints, pathToSvg, imageMatrix, matrixScale, clampFocus };
+    computeLayout, validLayout, curvePoints, drawnEllipse, seedOf, polyPath, ellipsePath, shapePath, txPath, pathPoints, pathToSvg, imageMatrix, matrixScale, clampFocus };
 })();
 
 /* ---- layouts.js ---- */
@@ -1037,10 +1057,13 @@ const R = (() => {
           const lw = (L.border && L.border.width > 0 ? L.border.width : Math.round(Math.min(W, H) * 0.004)) * 0.6;
           const lc = col(L.border && L.border.width > 0 ? L.border.color : '#ffffff');
           if (D.line !== false) {
-            const dx = L.x - D.x, dy = L.y - D.y, dist = Math.hypot(dx, dy) || 1, r0 = Math.min(mw, mh) / 2;
-            if (dist > s + r0) dl.push({ t: 'path', key: 'detl:' + L.id, d: [['M', D.x + dx / dist * r0, D.y + dy / dist * r0], ['L', L.x - dx / dist * s, L.y - dy / dist * s]], stroke: lc, strokeW: lw, strokeOp: op });
+            const dx = L.x - D.x, dy = L.y - D.y, dist = Math.hypot(dx, dy) || 1, r0 = Math.min(mw, mh) / 2 * (D.style === 'drawn' && D.marker !== false ? 1.3 : 1);
+            if (dist > s + r0) dl.push({ t: 'path', key: 'detl:' + L.id, d: [['M', D.x + dx / dist * r0, D.y + dy / dist * r0], ['L', L.x - dx / dist * s, L.y - dy / dist * s]], stroke: D.style === 'drawn' && D.marker !== false ? col(D.color || '#e3261c') : lc, strokeW: D.style === 'drawn' && D.marker !== false ? (D.width || Math.max(lw * 2.2, Math.min(W, H) * 0.008)) * 0.55 : lw, strokeOp: op, cap: 'round' });
           }
-          if (D.marker !== false) dl.push({ t: 'path', key: 'detm:' + L.id, d: G.txPath(G.shapePath(L.shape, mw, mh, (L.radius || 0) / k), M.mul(M.t(D.x, D.y), M.r((L.rot || 0) * Math.PI / 180))), stroke: lc, strokeW: lw, strokeOp: op });
+          if (D.marker !== false && D.style === 'drawn') {
+            const dc = col(D.color || '#e3261c'), dw = D.width || Math.max(lw * 2.2, Math.min(W, H) * 0.008);
+            dl.push({ t: 'path', key: 'detm:' + L.id, d: G.txPath(G.drawnEllipse(mw / 2 * 1.18, mh / 2 * 1.18, G.seedOf(L.id)), M.t(D.x, D.y)), stroke: dc, strokeW: dw, strokeOp: op, cap: 'round', join: 'round' });
+          } else if (D.marker !== false) dl.push({ t: 'path', key: 'detm:' + L.id, d: G.txPath(G.shapePath(L.shape, mw, mh, (L.radius || 0) / k), M.mul(M.t(D.x, D.y), M.r((L.rot || 0) * Math.PI / 180))), stroke: lc, strokeW: lw, strokeOp: op });
           if (src) {
             const m = M.chain(M.t(L.x, L.y), M.s(k), M.t(-D.x, -D.y), src.m);
             const adj = gray ? { ...(src.adj || {}), bw: true } : src.adj;
@@ -1067,7 +1090,10 @@ const R = (() => {
           bg: L.bg && L.bg.opacity > 0 ? { color: col(L.bg.color), opacity: L.bg.opacity } : null });
       } else if (L.type === 'shape') {
         const sh = L.shadow && L.shadow.on ? { ...L.shadow, color: col(L.shadow.color) } : null;
-        if (L.shape === 'line') {
+        if (L.shape === 'drawn') {
+          const d = G.txPath(G.drawnEllipse(L.w / 2, L.h / 2, G.seedOf(L.id)), base);
+          dl.push({ t: 'path', key: 'layer:' + L.id, d, stroke: col(L.stroke), strokeW: L.strokeW, strokeOp: (L.strokeOp ?? 1) * op, cap: 'round', join: 'round', shadow: sh });
+        } else if (L.shape === 'line') {
           const bq = -2 * (L.bend || 0) * L.w, k2 = 2 / 3;
           const d = G.txPath(L.bend ? [['M', -L.w / 2, 0], ['C', -L.w / 2 + k2 * (L.w / 2), k2 * bq, L.w / 2 + k2 * (-L.w / 2), k2 * bq, L.w / 2, 0]] : [['M', -L.w / 2, 0], ['L', L.w / 2, 0]], base);
           dl.push({ t: 'path', key: 'layer:' + L.id, d, stroke: col(L.stroke), strokeW: L.strokeW, strokeOp: (L.strokeOp ?? 1) * op, dash: dashFor(L.style, L.strokeW), cap: L.style === 'dotted' ? 'round' : 'butt', shadow: sh });
@@ -2485,6 +2511,9 @@ function colorIn(get, set) {
   t.addEventListener('change', () => { let v = t.value.trim(); if (!v.startsWith('#')) v = '#' + v; const nv = norm(v); if (nv) { set(nv); c.value = nv; t.value = nv.toUpperCase(); changed(); } else t.value = get().toUpperCase(); });
   return [c, t];
 }
+function quickColors(get, set) {
+  return segIn([['#e3261c', 'Rød'], ['#ffffff', 'Hvid'], ['#ffd400', 'Gul'], ['#000000', 'Sort']], () => String(get()).toLowerCase(), set);
+}
 function selIn(opts, get, set, o = {}) {
   const s = el('select', { 'aria-label': o.label });
   for (const [v, l] of opts) s.append(el('option', { value: v, selected: String(get()) === String(v) }, l));
@@ -2757,6 +2786,7 @@ function graphicsBody() {
     ['Buet linje', () => newShape('line', { name: 'Buet linje', w: W() * 0.4, h: 10, bend: 0.2 })],
     ['Rektangel', () => newShape('rect', { name: 'Rektangel', w: W() * 0.3, h: H() * 0.2 })],
     ['Cirkel', () => newShape('ellipse', { name: 'Cirkel' })],
+    ['Tegnet ring', () => newShape('drawn', { name: 'Tegnet ring', w: m() * 0.32, h: m() * 0.36, fillOp: 0, stroke: '#e3261c', strokeW: Math.round(m() * 0.012) })],
     ['Trekant', () => newShape('triangle', { name: 'Trekant' })],
   ];
   const g = el('div', { class: 'btns' });
@@ -2927,10 +2957,13 @@ function layerPanel(L) {
     out.push(section('l-det', 'Forstørret detalje', [
       row('Forstørrelse', ...rangeNum(() => round(D.k, 1), v => { D.k = clamp(v, 1.2, 20); }, { min: 1.2, max: 12, step: 0.1, dec: 1, unit: '×' })),
       row('', chkIn('Vis markering på billedet', () => D.marker !== false, v => { D.marker = v; })),
+      ...(D.marker !== false ? [row('Markering', segIn([['line', 'Fin linje'], ['drawn', 'Tegnet ring']], () => D.style || 'line', v => { D.style = v; }))] : []),
+      ...(D.marker !== false && D.style === 'drawn' ? [row('Ringens farve', ...colorIn(() => D.color || '#e3261c', v => { D.color = v; })), row('', quickColors(() => D.color || '#e3261c', v => { D.color = v; })),
+        row('Ringens tykkelse', ...lenRange(() => D.width || Math.round(Math.max(Math.min(W(), H()) * 0.008, 1)), v => { D.width = Math.max(1, v); }, m * 0.04))] : []),
       row('', chkIn('Forbindelseslinje', () => D.line !== false, v => { D.line = v; })),
       el('div', { class: 'btns' }, btn('Peg på nyt sted', () => { A.pickDetail = L.id; requestRender(); toast('Klik på det sted i billedet, der skal forstørres.'); })),
       row('Form', selIn([['circle', 'Cirkel'], ['rect', 'Rektangel'], ['square', 'Kvadrat'], ['ellipse', 'Ellipse'], ['rounded', 'Afrundet rektangel'], ['hexagon', 'Sekskant']], () => L.shape, v => { L.shape = v; })),
-      el('div', { class: 'note' }, 'Træk i den stiplede markering på billedet for at vælge detaljen, og i dens håndtag for at ændre forstørrelsen. Markering og linje bruger kantens farve.'),
+      el('div', { class: 'note' }, D.style === 'drawn' ? 'Træk i markeringen på billedet for at vælge detaljen, og i dens håndtag for at ændre forstørrelsen. Ring og linje bruger ringens farve.' : 'Træk i den stiplede markering på billedet for at vælge detaljen, og i dens håndtag for at ændre forstørrelsen. Markering og linje bruger kantens farve.'),
     ]));
     out.push(section('l-pos', 'Placering og størrelse', posRows));
     out.push(section('l-border', 'Kant og skygge', borderRows(L, m)));
@@ -2963,17 +2996,17 @@ function layerPanel(L) {
     ]));
     out.push(section('l-pos', 'Placering', posRows));
   } else if (L.type === 'shape') {
-    const line = L.shape === 'line';
+    const line = L.shape === 'line' || L.shape === 'drawn';
     const rows = [];
     if (!line) rows.push(row('Form', selIn([['rect', 'Rektangel'], ['rounded', 'Afrundet rektangel'], ['ellipse', 'Ellipse/cirkel'], ['triangle', 'Trekant'], ['parallelogram', 'Parallelogram'], ['hexagon', 'Sekskant']], () => L.shape, v => { L.shape = v; })),
       row('Fyld', ...colorIn(() => L.fill, v => { L.fill = v; })), row('Fyld opacitet', ...rangeNum(() => Math.round(L.fillOp * 100), v => { L.fillOp = v / 100; }, { min: 0, max: 100, unit: '%' })));
-    rows.push(row(line ? 'Farve' : 'Kantfarve', ...colorIn(() => L.stroke, v => { L.stroke = v; })),
+    rows.push(row(line ? 'Farve' : 'Kantfarve', ...colorIn(() => L.stroke, v => { L.stroke = v; })), L.shape === 'drawn' ? row('', quickColors(() => L.stroke, v => { L.stroke = v; })) : null,
       row(line ? 'Tykkelse' : 'Kanttykkelse', ...lenRange(() => L.strokeW, v => { L.strokeW = v; }, m * 0.05)),
       row(line ? 'Opacitet' : 'Kant opacitet', ...rangeNum(() => Math.round(L.strokeOp * 100), v => { L.strokeOp = v / 100; }, { min: 0, max: 100, unit: '%' })));
-    if (line) rows.push(row('Linjestil', segIn([['solid', 'Fuld'], ['dashed', 'Stiplet'], ['dotted', 'Prikket']], () => L.style, v => { L.style = v; })), row('Bue', ...rangeNum(() => Math.round((L.bend || 0) * 100), v => { L.bend = v / 100; }, { min: -50, max: 50, unit: '%' })));
+    if (L.shape === 'line') rows.push(row('Linjestil', segIn([['solid', 'Fuld'], ['dashed', 'Stiplet'], ['dotted', 'Prikket']], () => L.style, v => { L.style = v; })), row('Bue', ...rangeNum(() => Math.round((L.bend || 0) * 100), v => { L.bend = v / 100; }, { min: -50, max: 50, unit: '%' })));
     else rows.push(row('Hjørneradius', ...lenRange(() => L.radius, v => { L.radius = v; }, m * 0.15)));
     rows.push(row('Opacitet', ...rangeNum(() => Math.round(L.opacity * 100), v => { L.opacity = v / 100; }, { min: 0, max: 100, unit: '%' })));
-    out.push(section('l-shape', line ? 'Linje' : 'Form', rows));
+    out.push(section('l-shape', L.shape === 'drawn' ? 'Tegnet ring' : line ? 'Linje' : 'Form', rows));
     out.push(section('l-pos', 'Placering og størrelse', posRows));
     out.push(section('l-sh', 'Skygge', shadowRows(L, m), { closed: true }));
   }
@@ -3037,7 +3070,7 @@ function renderLayers() {
   const layers = [...A.P.layers].reverse();
   if (layers.length) body.push(el('div', { class: 'lyg' }, 'Frie lag'));
   for (const L of layers) {
-    const r = rowFor(L.name || L.type, L.type === 'image' ? 'image' : L.type === 'text' ? 'text' : L.shape === 'line' ? 'line' : 'shape', sel && sel.k === 'layer' && sel.id === L.id, () => select({ k: 'layer', id: L.id }),
+    const r = rowFor(L.name || L.type, L.type === 'image' ? 'image' : L.type === 'text' ? 'text' : (L.shape === 'line' ? 'line' : 'shape'), sel && sel.k === 'layer' && sel.id === L.id, () => select({ k: 'layer', id: L.id }),
       [ib(L.hidden ? 'eyeoff' : 'eye', () => { L.hidden = !L.hidden; changed(); }, L.hidden ? 'Vis' : 'Skjul', L.hidden), ib(L.locked ? 'lock' : 'unlock', () => { L.locked = !L.locked; changed(); }, L.locked ? 'Lås op' : 'Lås', !L.locked)],
       { drag: true, rename: v => { if (v.trim()) L.name = v.trim().slice(0, 80); changed(); } });
     r.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-collage-layer', L.id); });
@@ -3535,13 +3568,13 @@ function sanitizeProject(p, imgOk) {
       const shapes = ['rect', 'square', 'circle', 'ellipse', 'rounded', 'triangle', 'parallelogram', 'hexagon'];
       const b = L.border || {};
       const t = cleanT(L.t, imgOk); const img = imgOk(L.img) ? L.img : null; t.img = img;
-      const dd = L.detail && typeof L.detail === 'object' ? { x: num(L.detail.x, 0), y: num(L.detail.y, 0), k: num(L.detail.k, 3, 1.01, 50), marker: L.detail.marker !== false, line: L.detail.line !== false } : undefined;
+      const dd = L.detail && typeof L.detail === 'object' ? { x: num(L.detail.x, 0), y: num(L.detail.y, 0), k: num(L.detail.k, 3, 1.01, 50), marker: L.detail.marker !== false, line: L.detail.line !== false, style: L.detail.style === 'drawn' ? 'drawn' : 'line', color: col(L.detail.color, '#e3261c'), width: num(L.detail.width, 0, 0, 1e4) || undefined } : undefined;
       P.layers.push({ ...base, type: 'image', detail: dd, img, h: num(L.h, 100, 1, 1e6), shape: shapes.includes(L.shape) ? L.shape : 'rect', radius: num(L.radius, 0, 0, 1e5), border: { width: num(b.width, 0, 0, 1e5), color: col(b.color, '#ffffff'), opacity: num(b.opacity, 1, 0, 1) }, shadow, t, lockRatio: L.lockRatio !== false });
     } else if (L.type === 'text') {
       const bg = L.bg || {};
       P.layers.push({ ...base, type: 'text', text: str(L.text, '', 5000), font: R.FONTS[L.font] ? L.font : 'Helvetica', size: num(L.size, 40, 1, 1e5), weight: L.weight >= 600 ? 700 : 400, color: col(L.color, '#ffffff'), lh: num(L.lh, 1.2, 0.5, 5), align: ['left', 'center', 'right'].includes(L.align) ? L.align : 'left', auto: !!L.auto, bg: { color: col(bg.color, '#000000'), opacity: num(bg.opacity, 0, 0, 1), pad: num(bg.pad, 0, 0, 1e5) } });
     } else if (L.type === 'shape') {
-      const shapes = ['rect', 'rounded', 'ellipse', 'triangle', 'parallelogram', 'hexagon', 'line', 'circle', 'square'];
+      const shapes = ['rect', 'rounded', 'ellipse', 'triangle', 'parallelogram', 'hexagon', 'line', 'circle', 'square', 'drawn'];
       P.layers.push({ ...base, type: 'shape', shape: shapes.includes(L.shape) ? L.shape : 'rect', h: num(L.h, 100, 0, 1e6), fill: col(L.fill, '#ffffff'), fillOp: num(L.fillOp, 1, 0, 1), stroke: col(L.stroke, '#ffffff'), strokeW: num(L.strokeW, 0, 0, 1e5), strokeOp: num(L.strokeOp, 1, 0, 1), style: ['solid', 'dashed', 'dotted'].includes(L.style) ? L.style : 'solid', radius: num(L.radius, 0, 0, 1e5), bend: num(L.bend, 0, -0.5, 0.5), shadow });
     }
   }

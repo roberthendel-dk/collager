@@ -309,6 +309,26 @@ const G = (() => {
       default: return polyPath(rectPoly(x, y, w, h), radius);
     }
   }
+  // Håndtegnet ellipse (som en tusch-ring): lidt ujævn, starter øverst til venstre og overlapper sig selv
+  function seedOf(str) { let h = 2166136261; for (const c of String(str)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rng(seed) { let a = seed || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function drawnEllipse(rx, ry, seed = 1) {
+    const r = rng(seed), start = -2.35 + r() * 0.35, sweep = Math.PI * 2 + 0.32 + r() * 0.3;
+    const p1 = r() * 6, p2 = r() * 6, tilt = -0.06 + r() * 0.04, N = 44, pts = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, a = start + sweep * t;
+      const wob = 1 + 0.035 * Math.sin(3 * a + p1) + 0.018 * Math.sin(5 * a + p2);
+      const drift = 1 + (t - 0.5) * 0.09;
+      const x = Math.cos(a) * rx * wob * drift, y = Math.sin(a) * ry * wob * drift;
+      pts.push({ x: x * Math.cos(tilt) - y * Math.sin(tilt), y: x * Math.sin(tilt) + y * Math.cos(tilt) });
+    }
+    const out = [['M', pts[0].x, pts[0].y]];
+    for (let i = 0; i < N; i++) {
+      const q0 = pts[i - 1] || pts[i], q1 = pts[i], q2 = pts[i + 1], q3 = pts[i + 2] || q2;
+      out.push(['C', q1.x + (q2.x - q0.x) / 6, q1.y + (q2.y - q0.y) / 6, q2.x - (q3.x - q1.x) / 6, q2.y - (q3.y - q1.y) / 6, q2.x, q2.y]);
+    }
+    return out;
+  }
   function txPath(path, m) {
     return path.map(c => {
       if (c[0] === 'Z') return c;
@@ -356,5 +376,5 @@ const G = (() => {
   }
 
   return { M, area, bbox, clip, offsetPoly, pointInPoly, segDist, lineInPoly, splitLine, rectPoly, leaves, splits, findNode,
-    computeLayout, validLayout, curvePoints, polyPath, ellipsePath, shapePath, txPath, pathPoints, pathToSvg, imageMatrix, matrixScale, clampFocus };
+    computeLayout, validLayout, curvePoints, drawnEllipse, seedOf, polyPath, ellipsePath, shapePath, txPath, pathPoints, pathToSvg, imageMatrix, matrixScale, clampFocus };
 })();

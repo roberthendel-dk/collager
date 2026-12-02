@@ -45,6 +45,9 @@ function colorIn(get, set) {
   t.addEventListener('change', () => { let v = t.value.trim(); if (!v.startsWith('#')) v = '#' + v; const nv = norm(v); if (nv) { set(nv); c.value = nv; t.value = nv.toUpperCase(); changed(); } else t.value = get().toUpperCase(); });
   return [c, t];
 }
+function quickColors(get, set) {
+  return segIn([['#e3261c', 'Rød'], ['#ffffff', 'Hvid'], ['#ffd400', 'Gul'], ['#000000', 'Sort']], () => String(get()).toLowerCase(), set);
+}
 function selIn(opts, get, set, o = {}) {
   const s = el('select', { 'aria-label': o.label });
   for (const [v, l] of opts) s.append(el('option', { value: v, selected: String(get()) === String(v) }, l));
@@ -317,6 +320,7 @@ function graphicsBody() {
     ['Buet linje', () => newShape('line', { name: 'Buet linje', w: W() * 0.4, h: 10, bend: 0.2 })],
     ['Rektangel', () => newShape('rect', { name: 'Rektangel', w: W() * 0.3, h: H() * 0.2 })],
     ['Cirkel', () => newShape('ellipse', { name: 'Cirkel' })],
+    ['Tegnet ring', () => newShape('drawn', { name: 'Tegnet ring', w: m() * 0.32, h: m() * 0.36, fillOp: 0, stroke: '#e3261c', strokeW: Math.round(m() * 0.012) })],
     ['Trekant', () => newShape('triangle', { name: 'Trekant' })],
   ];
   const g = el('div', { class: 'btns' });
@@ -487,10 +491,13 @@ function layerPanel(L) {
     out.push(section('l-det', 'Forstørret detalje', [
       row('Forstørrelse', ...rangeNum(() => round(D.k, 1), v => { D.k = clamp(v, 1.2, 20); }, { min: 1.2, max: 12, step: 0.1, dec: 1, unit: '×' })),
       row('', chkIn('Vis markering på billedet', () => D.marker !== false, v => { D.marker = v; })),
+      ...(D.marker !== false ? [row('Markering', segIn([['line', 'Fin linje'], ['drawn', 'Tegnet ring']], () => D.style || 'line', v => { D.style = v; }))] : []),
+      ...(D.marker !== false && D.style === 'drawn' ? [row('Ringens farve', ...colorIn(() => D.color || '#e3261c', v => { D.color = v; })), row('', quickColors(() => D.color || '#e3261c', v => { D.color = v; })),
+        row('Ringens tykkelse', ...lenRange(() => D.width || Math.round(Math.max(Math.min(W(), H()) * 0.008, 1)), v => { D.width = Math.max(1, v); }, m * 0.04))] : []),
       row('', chkIn('Forbindelseslinje', () => D.line !== false, v => { D.line = v; })),
       el('div', { class: 'btns' }, btn('Peg på nyt sted', () => { A.pickDetail = L.id; requestRender(); toast('Klik på det sted i billedet, der skal forstørres.'); })),
       row('Form', selIn([['circle', 'Cirkel'], ['rect', 'Rektangel'], ['square', 'Kvadrat'], ['ellipse', 'Ellipse'], ['rounded', 'Afrundet rektangel'], ['hexagon', 'Sekskant']], () => L.shape, v => { L.shape = v; })),
-      el('div', { class: 'note' }, 'Træk i den stiplede markering på billedet for at vælge detaljen, og i dens håndtag for at ændre forstørrelsen. Markering og linje bruger kantens farve.'),
+      el('div', { class: 'note' }, D.style === 'drawn' ? 'Træk i markeringen på billedet for at vælge detaljen, og i dens håndtag for at ændre forstørrelsen. Ring og linje bruger ringens farve.' : 'Træk i den stiplede markering på billedet for at vælge detaljen, og i dens håndtag for at ændre forstørrelsen. Markering og linje bruger kantens farve.'),
     ]));
     out.push(section('l-pos', 'Placering og størrelse', posRows));
     out.push(section('l-border', 'Kant og skygge', borderRows(L, m)));
@@ -523,17 +530,17 @@ function layerPanel(L) {
     ]));
     out.push(section('l-pos', 'Placering', posRows));
   } else if (L.type === 'shape') {
-    const line = L.shape === 'line';
+    const line = L.shape === 'line' || L.shape === 'drawn';
     const rows = [];
     if (!line) rows.push(row('Form', selIn([['rect', 'Rektangel'], ['rounded', 'Afrundet rektangel'], ['ellipse', 'Ellipse/cirkel'], ['triangle', 'Trekant'], ['parallelogram', 'Parallelogram'], ['hexagon', 'Sekskant']], () => L.shape, v => { L.shape = v; })),
       row('Fyld', ...colorIn(() => L.fill, v => { L.fill = v; })), row('Fyld opacitet', ...rangeNum(() => Math.round(L.fillOp * 100), v => { L.fillOp = v / 100; }, { min: 0, max: 100, unit: '%' })));
-    rows.push(row(line ? 'Farve' : 'Kantfarve', ...colorIn(() => L.stroke, v => { L.stroke = v; })),
+    rows.push(row(line ? 'Farve' : 'Kantfarve', ...colorIn(() => L.stroke, v => { L.stroke = v; })), L.shape === 'drawn' ? row('', quickColors(() => L.stroke, v => { L.stroke = v; })) : null,
       row(line ? 'Tykkelse' : 'Kanttykkelse', ...lenRange(() => L.strokeW, v => { L.strokeW = v; }, m * 0.05)),
       row(line ? 'Opacitet' : 'Kant opacitet', ...rangeNum(() => Math.round(L.strokeOp * 100), v => { L.strokeOp = v / 100; }, { min: 0, max: 100, unit: '%' })));
-    if (line) rows.push(row('Linjestil', segIn([['solid', 'Fuld'], ['dashed', 'Stiplet'], ['dotted', 'Prikket']], () => L.style, v => { L.style = v; })), row('Bue', ...rangeNum(() => Math.round((L.bend || 0) * 100), v => { L.bend = v / 100; }, { min: -50, max: 50, unit: '%' })));
+    if (L.shape === 'line') rows.push(row('Linjestil', segIn([['solid', 'Fuld'], ['dashed', 'Stiplet'], ['dotted', 'Prikket']], () => L.style, v => { L.style = v; })), row('Bue', ...rangeNum(() => Math.round((L.bend || 0) * 100), v => { L.bend = v / 100; }, { min: -50, max: 50, unit: '%' })));
     else rows.push(row('Hjørneradius', ...lenRange(() => L.radius, v => { L.radius = v; }, m * 0.15)));
     rows.push(row('Opacitet', ...rangeNum(() => Math.round(L.opacity * 100), v => { L.opacity = v / 100; }, { min: 0, max: 100, unit: '%' })));
-    out.push(section('l-shape', line ? 'Linje' : 'Form', rows));
+    out.push(section('l-shape', L.shape === 'drawn' ? 'Tegnet ring' : line ? 'Linje' : 'Form', rows));
     out.push(section('l-pos', 'Placering og størrelse', posRows));
     out.push(section('l-sh', 'Skygge', shadowRows(L, m), { closed: true }));
   }
@@ -597,7 +604,7 @@ function renderLayers() {
   const layers = [...A.P.layers].reverse();
   if (layers.length) body.push(el('div', { class: 'lyg' }, 'Frie lag'));
   for (const L of layers) {
-    const r = rowFor(L.name || L.type, L.type === 'image' ? 'image' : L.type === 'text' ? 'text' : L.shape === 'line' ? 'line' : 'shape', sel && sel.k === 'layer' && sel.id === L.id, () => select({ k: 'layer', id: L.id }),
+    const r = rowFor(L.name || L.type, L.type === 'image' ? 'image' : L.type === 'text' ? 'text' : (L.shape === 'line' ? 'line' : 'shape'), sel && sel.k === 'layer' && sel.id === L.id, () => select({ k: 'layer', id: L.id }),
       [ib(L.hidden ? 'eyeoff' : 'eye', () => { L.hidden = !L.hidden; changed(); }, L.hidden ? 'Vis' : 'Skjul', L.hidden), ib(L.locked ? 'lock' : 'unlock', () => { L.locked = !L.locked; changed(); }, L.locked ? 'Lås op' : 'Lås', !L.locked)],
       { drag: true, rename: v => { if (v.trim()) L.name = v.trim().slice(0, 80); changed(); } });
     r.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-collage-layer', L.id); });

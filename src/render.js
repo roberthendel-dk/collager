@@ -178,10 +178,13 @@ const R = (() => {
           const lw = (L.border && L.border.width > 0 ? L.border.width : Math.round(Math.min(W, H) * 0.004)) * 0.6;
           const lc = col(L.border && L.border.width > 0 ? L.border.color : '#ffffff');
           if (D.line !== false) {
-            const dx = L.x - D.x, dy = L.y - D.y, dist = Math.hypot(dx, dy) || 1, r0 = Math.min(mw, mh) / 2;
-            if (dist > s + r0) dl.push({ t: 'path', key: 'detl:' + L.id, d: [['M', D.x + dx / dist * r0, D.y + dy / dist * r0], ['L', L.x - dx / dist * s, L.y - dy / dist * s]], stroke: lc, strokeW: lw, strokeOp: op });
+            const dx = L.x - D.x, dy = L.y - D.y, dist = Math.hypot(dx, dy) || 1, r0 = Math.min(mw, mh) / 2 * (D.style === 'drawn' && D.marker !== false ? 1.3 : 1);
+            if (dist > s + r0) dl.push({ t: 'path', key: 'detl:' + L.id, d: [['M', D.x + dx / dist * r0, D.y + dy / dist * r0], ['L', L.x - dx / dist * s, L.y - dy / dist * s]], stroke: D.style === 'drawn' && D.marker !== false ? col(D.color || '#e3261c') : lc, strokeW: D.style === 'drawn' && D.marker !== false ? (D.width || Math.max(lw * 2.2, Math.min(W, H) * 0.008)) * 0.55 : lw, strokeOp: op, cap: 'round' });
           }
-          if (D.marker !== false) dl.push({ t: 'path', key: 'detm:' + L.id, d: G.txPath(G.shapePath(L.shape, mw, mh, (L.radius || 0) / k), M.mul(M.t(D.x, D.y), M.r((L.rot || 0) * Math.PI / 180))), stroke: lc, strokeW: lw, strokeOp: op });
+          if (D.marker !== false && D.style === 'drawn') {
+            const dc = col(D.color || '#e3261c'), dw = D.width || Math.max(lw * 2.2, Math.min(W, H) * 0.008);
+            dl.push({ t: 'path', key: 'detm:' + L.id, d: G.txPath(G.drawnEllipse(mw / 2 * 1.18, mh / 2 * 1.18, G.seedOf(L.id)), M.t(D.x, D.y)), stroke: dc, strokeW: dw, strokeOp: op, cap: 'round', join: 'round' });
+          } else if (D.marker !== false) dl.push({ t: 'path', key: 'detm:' + L.id, d: G.txPath(G.shapePath(L.shape, mw, mh, (L.radius || 0) / k), M.mul(M.t(D.x, D.y), M.r((L.rot || 0) * Math.PI / 180))), stroke: lc, strokeW: lw, strokeOp: op });
           if (src) {
             const m = M.chain(M.t(L.x, L.y), M.s(k), M.t(-D.x, -D.y), src.m);
             const adj = gray ? { ...(src.adj || {}), bw: true } : src.adj;
@@ -208,7 +211,10 @@ const R = (() => {
           bg: L.bg && L.bg.opacity > 0 ? { color: col(L.bg.color), opacity: L.bg.opacity } : null });
       } else if (L.type === 'shape') {
         const sh = L.shadow && L.shadow.on ? { ...L.shadow, color: col(L.shadow.color) } : null;
-        if (L.shape === 'line') {
+        if (L.shape === 'drawn') {
+          const d = G.txPath(G.drawnEllipse(L.w / 2, L.h / 2, G.seedOf(L.id)), base);
+          dl.push({ t: 'path', key: 'layer:' + L.id, d, stroke: col(L.stroke), strokeW: L.strokeW, strokeOp: (L.strokeOp ?? 1) * op, cap: 'round', join: 'round', shadow: sh });
+        } else if (L.shape === 'line') {
           const bq = -2 * (L.bend || 0) * L.w, k2 = 2 / 3;
           const d = G.txPath(L.bend ? [['M', -L.w / 2, 0], ['C', -L.w / 2 + k2 * (L.w / 2), k2 * bq, L.w / 2 + k2 * (-L.w / 2), k2 * bq, L.w / 2, 0]] : [['M', -L.w / 2, 0], ['L', L.w / 2, 0]], base);
           dl.push({ t: 'path', key: 'layer:' + L.id, d, stroke: col(L.stroke), strokeW: L.strokeW, strokeOp: (L.strokeOp ?? 1) * op, dash: dashFor(L.style, L.strokeW), cap: L.style === 'dotted' ? 'round' : 'butt', shadow: sh });

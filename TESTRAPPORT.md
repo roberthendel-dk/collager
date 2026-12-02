@@ -29,6 +29,7 @@ Overensstemmelsen mellem forhåndsvisning og eksport er målt som gennemsnitlig 
 | Billede i billede | Cirkulært og rektangulært billede, formskift, kant, skygge, rotation og lag | Bestået | Cirkel, formskift (sekskant→rektangel) uden tab, tre overlappende lag, lagrækkefølge, rotation med håndtag (90°), kant og skygge. |
 | Billede i billede | Forstørret detalje: peg på stedet, træk markeringen, forstørrelse og eksport | Bestået | Klik på billedet vælger detaljen; midten af forstørrelsen viser præcis det udpegede område; eksport i alle formater. |
 | Billede i billede | Ét hovedbillede som udgangspunkt for billede i billede | Bestået | Ét hovedbillede uden indsatte billeder; + Billede i billede lægger derefter billeder oven på. |
+| Billede i billede | Tegnet ring: som detaljemarkering og som grafisk element, rød som standard, valgfri farve | Bestået | Tegnet ring som detaljemarkering og grafisk element; rød som standard; hurtigvalg (hvid, gul) og fri farve; eksport PNG/PDF/SVG. |
 | Billede i billede | Skalering med håndtag, magnetisk placering og præcis indtastning | Bestået | Hjørnehåndtag skalerer med låste proportioner; magnetisk placering ved midterlinjen; X indtastet; hurtig placering. |
 | Projekthåndtering | Fortryd og gentag (knapper og genveje) | Bestået | Ctrl+Z, Ctrl+Shift+Z, knapper, Ctrl+D, Shift+pil, Delete; Backspace i tekstfelt sletter ikke laget. |
 | Projekthåndtering | Gem og genåbn projekt (med originalbilleder) | Bestået | Projektfil (653 KB) indeholder originalerne; genåbnet med identisk tilstand. |
@@ -47,7 +48,7 @@ Overensstemmelsen mellem forhåndsvisning og eksport er målt som gennemsnitlig 
 | Platforme | iPhone: eksporteret billede gemmes i Fotos via delingsmenuen (ikke Overførsler) | Bestået | JPEG (87 KB) sendt til delingsmenuen med "Gem billede"; ingen download. PDF gemmes fortsat som fil. |
 | Platforme | Lys og mørk tilstand, fuldskærm og Hjælp | Bestået | Tema light→dark; Hjælp viser genvejsoversigt. |
 
-**35 af 35 tests bestået.**
+**36 af 36 tests bestået.**
 
 ## Ikke gennemført
 
