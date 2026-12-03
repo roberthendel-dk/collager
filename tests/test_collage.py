@@ -399,6 +399,14 @@ async def t_ring(t):
     ref = Image.open(FX + 'f-800x600.jpg').convert('RGB')
     a, b = im.getpixel((200, 300)), ref.getpixel((200, 300))
     ok(max(abs(a[i] - b[i]) for i in range(3)) < 20, f'midten af ringen er ikke gennemsigtig: {a} vs {b}')
+    # Lås proportioner på ringen: kanthåndtag skalerer begge mål
+    await t.ev("(()=>{const C=window.__collage; C.A.sel={k:'layer',id:C.A.P.layers.at(-1).id}; C.changed();})()")
+    await t.pg.click('#props label.chk:has-text("Lås proportioner")')
+    R0 = await t.ev('window.__collage.A.P.layers.at(-1)')
+    h = await t.pg.query_selector('#ov [data-h=e]'); bb = await h.bounding_box()
+    await t.pg.mouse.move(bb['x'] + 4, bb['y'] + 4); await t.pg.mouse.down(); await t.pg.mouse.move(bb['x'] + 40, bb['y'] + 4, steps=5); await t.pg.mouse.up()
+    R1 = await t.ev('window.__collage.A.P.layers.at(-1)')
+    ok(R1['lockRatio'] and R1['w'] > R0['w'] * 1.1 and abs(R1['w'] / R1['h'] - R0['w'] / R0['h']) < 0.01, (R0['w'], R0['h'], R1['w'], R1['h']))
     for f in ['png', 'pdf', 'svg']:
         await t.export({'fmt': f, 'size': 'scale', 'scale': 1, 'ppi': 72, 'name': 'ring-' + f})
     return 'Tegnet ring som detaljemarkering og grafisk element; rød som standard; hurtigvalg (hvid, gul) og fri farve; eksport PNG/PDF/SVG.'

@@ -653,9 +653,9 @@ function resizeLayer(d, p, shift, alt) {
   const vx = (p.x - A0.x) * c + (p.y - A0.y) * s, vy = -(p.x - A0.x) * s + (p.y - A0.y) * c;
   const k = center ? 2 : 1, min = 8 / A.view.z;
   let nw = hx ? Math.max(min, hx * vx * k) : d.w0, nh = hy ? Math.max(min, hy * vy * k) : d.h0;
-  const lock = (L.lockRatio && L.type !== 'shape') || shift;
+  const lock = (L.lockRatio && L.type !== 'text' && L.shape !== 'line') || shift;
   if (lock && L.type !== 'text' && hx && hy) { const f = Math.max(nw / d.w0, nh / d.h0); nw = d.w0 * f; nh = d.h0 * f; }
-  else if (lock && L.type === 'image' && (hx || hy)) { if (hx) nh = d.h0 * nw / d.w0; else nw = d.w0 * nh / d.h0; }
+  else if (lock && L.type !== 'text' && (hx || hy)) { if (hx) nh = d.h0 * nw / d.w0; else nw = d.w0 * nh / d.h0; }
   L.w = nw; if (L.type !== 'text') L.h = nh;
   if (center) { L.x = d.x0; L.y = d.y0; return; }
   const hh = L.type === 'text' ? h0 : L.h;

@@ -485,11 +485,11 @@ function layerPanel(L) {
   const posRows = [
     row('X', numIn(() => round(toU(L.x), unitMM() ? 1 : 0), v => { L.x = fromU(v); }, { step: unitMM() ? 0.1 : 1, dec: 1 }), el('span', { class: 'unit' }, unitMM() ? 'mm' : 'px'),
       numIn(() => round(toU(L.y), unitMM() ? 1 : 0), v => { L.y = fromU(v); }, { step: unitMM() ? 0.1 : 1, dec: 1, label: 'Y' }), el('span', { class: 'unit' }, 'Y')),
-    row('Bredde', numIn(() => round(toU(L.w), 1), v => { const nw = Math.max(1, fromU(v)); if (L.lockRatio && L.type === 'image') L.h *= nw / L.w; L.w = nw; if (L.auto) L.auto = false; }, { step: 1, dec: 1, min: 1 }), el('span', { class: 'unit' }, unitMM() ? 'mm' : 'px'),
-      L.type === 'text' ? null : numIn(() => round(toU(L.h), 1), v => { const nh = Math.max(1, fromU(v)); if (L.lockRatio && L.type === 'image') L.w *= nh / L.h; L.h = nh; }, { step: 1, dec: 1, min: 1, label: 'Højde' }), L.type === 'text' ? null : el('span', { class: 'unit' }, 'H')),
+    row('Bredde', numIn(() => round(toU(L.w), 1), v => { const nw = Math.max(1, fromU(v)); if (L.lockRatio && L.type !== 'text' && L.shape !== 'line') L.h *= nw / L.w; L.w = nw; if (L.auto) L.auto = false; }, { step: 1, dec: 1, min: 1 }), el('span', { class: 'unit' }, unitMM() ? 'mm' : 'px'),
+      L.type === 'text' ? null : numIn(() => round(toU(L.h), 1), v => { const nh = Math.max(1, fromU(v)); if (L.lockRatio && L.type !== 'text' && L.shape !== 'line') L.w *= nh / L.h; L.h = nh; }, { step: 1, dec: 1, min: 1, label: 'Højde' }), L.type === 'text' ? null : el('span', { class: 'unit' }, 'H')),
     row('Rotation', ...rangeNum(() => round(L.rot || 0, 1), v => { L.rot = v; }, { min: -180, max: 180, step: 0.5, dec: 1, unit: '°' })),
   ];
-  if (L.type === 'image') posRows.push(row('', chkIn('Lås proportioner', () => L.lockRatio, v => { L.lockRatio = v; })));
+  if (L.type === 'image' || (L.type === 'shape' && L.shape !== 'line')) posRows.push(row('', chkIn('Lås proportioner', () => !!L.lockRatio, v => { L.lockRatio = v; })));
   const pos9 = el('div', { class: 'pos9' });
   const names = ['Øverst til venstre', 'Øverst i midten', 'Øverst til højre', 'Midt til venstre', 'Centreret', 'Midt til højre', 'Nederst til venstre', 'Nederst i midten', 'Nederst til højre'];
   for (let i = 0; i < 9; i++) pos9.append(el('button', { type: 'button', title: names[i], 'aria-label': names[i], onclick: () => quickPlace(L, (i % 3) - 1, Math.floor(i / 3) - 1) }));
