@@ -33,7 +33,7 @@ Overensstemmelsen mellem forhåndsvisning og eksport er målt som gennemsnitlig 
 | Billede i billede | Skalering med håndtag, magnetisk placering og præcis indtastning | Bestået | Hjørnehåndtag skalerer med låste proportioner; magnetisk placering ved midterlinjen; X indtastet; hurtig placering. |
 | Projekthåndtering | Fortryd og gentag (knapper og genveje) | Bestået | Ctrl+Z, Ctrl+Shift+Z, knapper, Ctrl+D, Shift+pil, Delete; Backspace i tekstfelt sletter ikke laget. |
 | Projekthåndtering | Gem og genåbn projekt (med originalbilleder) | Bestået | Projektfil (653 KB) indeholder originalerne; genåbnet med identisk tilstand. |
-| Projekthåndtering | Gem spørger om projektnavn første gang (ikke "Collage.collage") | Bestået | Forslag "Collage 2026-12-02"; gemt som "Brand på Axeltorv.collage"; næste gem bruger navnet direkte. |
+| Projekthåndtering | Gem spørger om projektnavn første gang (ikke "Collage.collage") | Bestået | Forslag "Collage 2026-12-03"; gemt som "Brand på Axeltorv.collage"; næste gem bruger navnet direkte. |
 | Projekthåndtering | Automatisk lagring og gendannelse efter genindlæsning | Bestået | Status "Gemt i browseren"; projekt og billeder gendannet efter genindlæsning. |
 | Projekthåndtering | Egne skabeloner (gem, anvend, favorit, eksport/import) | Bestået | Skabelon gemt uden fotos, anvendt med de aktuelle billeder; eksporteret og importeret igen. |
 | Projekthåndtering | Fejlhåndtering: beskadiget projektfil og ugyldig billedfil | Bestået | Forståelige fejlmeddelelser; intet vises som gennemført. |
@@ -42,7 +42,7 @@ Overensstemmelsen mellem forhåndsvisning og eksport er målt som gennemsnitlig 
 | Eksport | Original opløsning og kvalitetskontrol (ingen opskalering) | Bestået | Original opløsning = skala 0.300: det mindste billede (800×600) gengives 1:1; ved 8K advares om opskalering. |
 | Eksport | Overensstemmelse mellem forhåndsvisning og eksport (canvas, PDF, SVG) | Bestået | Gns. afvigelse (0–255): forhåndsvisning↔PNG 0.07, PNG↔PDF 1.03, PNG↔SVG 0.40. |
 | Eksport | Hjælpelinjer, markeringer og håndtag kommer ikke med i eksporten | Bestået | Eksport med og uden markering/hjælpelinjer er pixel-identisk. |
-| Eksport | Store fotografiske projekter (6 × 24 MP, ~100 MP eksport) | Bestået | 12000×8000 px (96 MP) JPEG på 1.9 s; 20000 px (267 MP) afvises med forklaring. |
+| Eksport | Store fotografiske projekter (6 × 24 MP, ~100 MP eksport) | Bestået | 12000×8000 px (96 MP) JPEG på 1.8 s; 20000 px (267 MP) afvises med forklaring. |
 | Eksport | Kopiering til udklipsholder og eksportdialogens forudindstillinger | Bestået | Forudindstillinger skifter; PNG kopieret til udklipsholderen; eksport via dialogen gennemført. |
 | Platforme | Tablet (1024×768) og mobil (390×844) med touch: skuffer, layoutvalg, flytning med fingeren, knib-zoom | Bestået | Touch: flytning af billede i billede og knib-zoom virker; 1024×768: zoom 0.17→0.61; 390×844: zoom 0.12→0.44. |
 | Platforme | iPhone: eksporteret billede gemmes i Fotos via delingsmenuen (ikke Overførsler) | Bestået | JPEG (87 KB) sendt til delingsmenuen med "Gem billede"; ingen download. PDF gemmes fortsat som fil. |

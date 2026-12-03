@@ -265,6 +265,11 @@ function hitLayer(p, includeLocked = false) {
     if (L.hidden || (L.locked && !includeLocked)) continue;
     const { m, w, h } = layerCorners(L), q = G.M.ap(G.M.inv(m), p);
     const tol = 6 / A.view.z;
+    if (L.type === 'shape' && L.shape === 'drawn') {
+      const rr = Math.hypot(q.x / (w || 1), q.y / (h || 1)), band = (L.strokeW / 2 + 10 / A.view.z) / Math.max(1, Math.min(w, h));
+      if (Math.abs(rr - 1) <= band + 0.08) return L;
+      continue;
+    }
     if (Math.abs(q.x) <= w + (L.shape === 'line' ? tol : 0) && Math.abs(q.y) <= h + (L.shape === 'line' ? tol : 0)) return L;
   }
   return null;
@@ -536,6 +541,7 @@ function onDown(e) {
   if (A.pickDetail) {
     const L = layerById(A.pickDetail); A.pickDetail = null; vp().classList.remove('picking');
     if (L && L.detail) { L.detail.x = clamp(p.x, 0, W()); L.detail.y = clamp(p.y, 0, H()); A.sel = { k: 'layer', id: L.id }; changed(); return; }
+    if (L && L.shape === 'drawn') { L.x = clamp(p.x, 0, W()); L.y = clamp(p.y, 0, H()); A.sel = { k: 'layer', id: L.id }; changed(); return; }
   }
   if (h && A.sel && h.dataset.h === 'dk') { drag = { mode: 'detK', L: layerById(A.sel.id) }; return; }
   if (h && A.sel) {

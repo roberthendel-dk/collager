@@ -97,13 +97,14 @@ const PIP_SVG = {
   detail: '<rect class="c" width="60" height="40"/><circle cx="20" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="1"/><line x1="23" y1="18" x2="38" y2="24" stroke="currentColor" stroke-width=".8"/><circle class="p" cx="45" cy="27" r="10"/>',
   overlap: '<rect class="bgr" width="60" height="40"/><rect class="c" x="8" y="7" width="26" height="19" transform="rotate(-6 21 16)"/><rect class="p" x="26" y="14" width="26" height="19" transform="rotate(5 39 23)"/>',
   slant: '<path class="c" d="M0 0H33L27 40H0z"/><path class="c" style="opacity:.7" d="M35 0H60V40H29z"/><circle class="p" cx="31" cy="20" r="8"/>',
+  ring: '<rect class="c" width="60" height="40"/><path d="M24 9c6-3 15-1 17 6 2 8-6 13-13 12-7-1-10-7-7-13 2-3 6-5 11-5" fill="none" stroke="#e3261c" stroke-width="2.2" stroke-linecap="round"/>',
   free: '<rect class="bgr" width="60" height="40"/><rect class="c" x="5" y="5" width="20" height="14" transform="rotate(-5 15 12)"/><rect class="c" x="33" y="4" width="20" height="15" transform="rotate(4 43 11)"/><rect class="p" x="14" y="20" width="22" height="16" transform="rotate(3 25 28)"/><rect class="c" x="38" y="21" width="16" height="13" transform="rotate(-7 46 27)"/>',
 };
 const PIP = [
   ['single', 'Ét hovedbillede'],
   ['br', 'Lille billede nederst til højre'], ['bl', 'Lille billede nederst til venstre'], ['tr', 'Lille billede øverst til højre'], ['tl', 'Lille billede øverst til venstre'],
   ['center', 'Centreret billede'], ['circle', 'Cirkulært billede'], ['two', 'To mindre billeder'], ['three', 'Tre mindre billeder'],
-  ['detail', 'Forstørret detalje'], ['overlap', 'Overlappende billeder'], ['slant', 'Skrå collage med indsat billede'], ['free', 'Frit layout med overlappende lag'],
+  ['detail', 'Forstørret detalje'], ['ring', 'Tegnet ring om en detalje (gennemsigtig indeni)'], ['overlap', 'Overlappende billeder'], ['slant', 'Skrå collage med indsat billede'], ['free', 'Frit layout med overlappende lag'],
 ];
 function nextImg(skip = []) {
   const u = unusedImages().filter(i => !skip.includes(i));
@@ -129,6 +130,13 @@ function resetSingle() {
 }
 function applyPip(key) {
   const m = Math.min(W(), H()), mg = m * 0.04, P = A.P;
+  if (key === 'ring') {
+    // Markering oven på det eksisterende – rydder intet
+    const L = newShape('drawn', { name: 'Tegnet ring', w: m * 0.32, h: m * 0.36, fillOp: 0, stroke: '#e3261c', strokeW: Math.round(m * 0.012) });
+    addLayer(L); A.pickDetail = L.id; requestRender();
+    toast('Klik på det sted, der skal ringes ind. Ringen kan bagefter flyttes og skaleres.', '', 5000);
+    return;
+  }
   setType('pip', true);
   if (!['overlap', 'free', 'slant'].includes(key)) resetSingle();
   const mk = (o) => newImageLayer(o.img !== undefined ? o.img : nextImg(o.skip || []), o);

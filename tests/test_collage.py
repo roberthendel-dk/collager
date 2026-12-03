@@ -387,6 +387,18 @@ async def t_ring(t):
     ok(L['shape'] == 'drawn' and L['stroke'] == '#e3261c', L)
     await t.pg.click('#props .seg button:has-text("Gul")')
     ok(await t.ev('window.__collage.A.P.layers.at(-1).stroke') == '#ffd400', 'farve på grafisk ring')
+    # PiP-skabelonen: ring uden fyld; klik i midten rammer billedet under ringen
+    n0 = await t.ev('window.__collage.A.P.layers.length')
+    await t.pg.click('.sec.pip .thumbs .lt:nth-child(11)')
+    c = await t.screen({'x': 200, 'y': 300}); await t.pg.mouse.click(c['x'], c['y'])
+    R2 = await t.ev('window.__collage.A.P.layers.at(-1)')
+    ok(R2['shape'] == 'drawn' and R2['fillOp'] == 0 and abs(R2['x'] - 200) < 2 and await t.ev('window.__collage.A.P.layers.length') == n0 + 1, R2)
+    await t.pg.mouse.click(c['x'], c['y'])
+    ok(await t.ev('window.__collage.A.sel.k') == 'cell', 'klik i ringens midte skal ramme billedet bagved')
+    im = Image.open(await t.export({'fmt': 'png', 'size': 'scale', 'scale': 1, 'name': 'ring-midte'})).convert('RGB')
+    ref = Image.open(FX + 'f-800x600.jpg').convert('RGB')
+    a, b = im.getpixel((200, 300)), ref.getpixel((200, 300))
+    ok(max(abs(a[i] - b[i]) for i in range(3)) < 20, f'midten af ringen er ikke gennemsigtig: {a} vs {b}')
     for f in ['png', 'pdf', 'svg']:
         await t.export({'fmt': f, 'size': 'scale', 'scale': 1, 'ppi': 72, 'name': 'ring-' + f})
     return 'Tegnet ring som detaljemarkering og grafisk element; rød som standard; hurtigvalg (hvid, gul) og fri farve; eksport PNG/PDF/SVG.'
