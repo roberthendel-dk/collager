@@ -411,6 +411,29 @@ async def t_ring(t):
         await t.export({'fmt': f, 'size': 'scale', 'scale': 1, 'ppi': 72, 'name': 'ring-' + f})
     return 'Tegnet ring som detaljemarkering og grafisk element; rød som standard; hurtigvalg (hvid, gul) og fri farve; eksport PNG/PDF/SVG.'
 
+@test('Billede i billede', 'Tegnet pil: peg på stedet, rød som standard, bue og retning; samme stregtykkelse i PNG og PDF')
+async def t_arrow(t):
+    await t.load(['c-3000x2000.png'])
+    await t.layout('single')
+    await t.pg.click('.sec.pip .thumbs .lt:nth-child(12)')
+    pt = await t.screen({'x': 1500, 'y': 1000}); await t.pg.mouse.click(pt['x'], pt['y'])
+    L = await t.ev('window.__collage.A.P.layers.at(-1)')
+    import math
+    tip = (L['x'] + math.cos(math.radians(L['rot'])) * L['w'] / 2, L['y'] + math.sin(math.radians(L['rot'])) * L['w'] / 2)
+    ok(L['shape'] == 'arrow' and L['stroke'] == '#e3261c' and abs(tip[0] - 1500) < 2 and abs(tip[1] - 1000) < 2, (L, tip))
+    await t.pg.click('#props button:has-text("Vend retning")')
+    L2 = await t.ev('window.__collage.A.P.layers.at(-1)')
+    ok(abs(((L2['rot'] - L['rot']) % 360) - 180) < 0.01 and L2['bend'] == -L['bend'], 'vend retning')
+    await t.ev("(()=>{const C=window.__collage; const L=C.A.P.layers.at(-1); L.stroke='#ff00ff'; L.strokeW=30; C.changed();})()")
+    png = Image.open(await t.export({'fmt': 'png', 'size': 'width', 'w': 1200, 'ppi': 72, 'name': 'pil'})).convert('RGB')
+    pdf = await t.export({'fmt': 'pdf', 'size': 'width', 'w': 1200, 'ppi': 72, 'name': 'pil'})
+    subprocess.run(['pdftoppm', '-r', '72', '-png', '-singlefile', pdf, os.path.join(OUT, 'pil-pdf')], check=True)
+    pim = Image.open(os.path.join(OUT, 'pil-pdf.png')).convert('RGB').resize(png.size)
+    cnt = lambda im: sum(1 for p in im.getdata() if p[0] > 200 and p[1] < 80 and p[2] > 200)
+    a, b = cnt(png), cnt(pim)
+    ok(a > 1000 and abs(a - b) / a < 0.15, f'stregens areal PNG={a} PDF={b}')
+    return f'Spidsen lander præcis, hvor der klikkes; vend retning; magenta streg dækker {a} px i PNG og {b} px i PDF.'
+
 @test('Billede i billede', 'Skalering med håndtag, magnetisk placering og præcis indtastning')
 async def t_pip2(t):
     await t.load(['a-6000x4000.jpg', 'b-4000x6000.jpg'])

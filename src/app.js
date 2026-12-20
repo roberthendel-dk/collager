@@ -68,6 +68,7 @@ const A = {
   lastBuild: null, snapLines: [], dropHint: null, dragGhost: null,
 };
 const W = () => A.P.format.w, H = () => A.P.format.h;
+const lineLike = L => L.type === 'shape' && (L.shape === 'line' || L.shape === 'arrow');
 const leafIds = () => G.leaves(A.P.layout.tree).map(l => l.id);
 const layerById = id => A.P.layers.find(l => l.id === id);
 const lid = () => 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -191,7 +192,7 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 function sv(tag, attrs) { const e = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; }
 function pathScreen(path) { return path.map(c => c[0] === 'Z' ? 'Z' : c[0] + c.slice(1).map((v, i) => (i % 2 ? v * A.view.z + A.view.y : v * A.view.z + A.view.x).toFixed(1)).join(' ')).join(''); }
 function layerCorners(L) {
-  const hgt = L.type === 'text' ? (L._h || L.size * 1.4) : L.type === 'shape' && L.shape === 'line' ? Math.max(L.strokeW, 1) + Math.abs(L.bend || 0) * L.w * 2 : L.h;
+  const hgt = L.type === 'text' ? (L._h || L.size * 1.4) : lineLike(L) ? Math.max(L.strokeW, 1) * (L.shape === 'arrow' ? 3 : 1) + Math.abs(L.bend || 0) * L.w * 2 : L.h;
   const m = R.layerBase(L), w = L.w / 2, h = hgt / 2;
   return { m, w, h, pts: [{ x: -w, y: -h }, { x: w, y: -h }, { x: w, y: h }, { x: -w, y: h }].map(p => G.M.ap(m, p)) };
 }
@@ -240,7 +241,7 @@ function drawOverlay() {
       ov.append(sv('circle', { cx: e.x, cy: e.y, r: 5.5, class: 'h ep', 'data-h': 'dk', style: 'cursor:ew-resize' }));
     }
     const mid = (p, q) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
-    const hs = L.type === 'text' || (L.type === 'shape' && L.shape === 'line')
+    const hs = L.type === 'text' || lineLike(L)
       ? [['e', mid(sp[1], sp[2])], ['w', mid(sp[3], sp[0])]]
       : [['nw', sp[0]], ['n', mid(sp[0], sp[1])], ['ne', sp[1]], ['e', mid(sp[1], sp[2])], ['se', sp[2]], ['s', mid(sp[2], sp[3])], ['sw', sp[3]], ['w', mid(sp[3], sp[0])]];
     for (const [k, p] of hs) ov.append(sv('rect', { x: p.x - 4.5, y: p.y - 4.5, width: 9, height: 9, class: 'h', 'data-h': k, style: 'cursor:pointer' }));
@@ -270,7 +271,7 @@ function hitLayer(p, includeLocked = false) {
       if (Math.abs(rr - 1) <= band + 0.08) return L;
       continue;
     }
-    if (Math.abs(q.x) <= w + (L.shape === 'line' ? tol : 0) && Math.abs(q.y) <= h + (L.shape === 'line' ? tol : 0)) return L;
+    if (Math.abs(q.x) <= w + (lineLike(L) ? tol : 0) && Math.abs(q.y) <= h + (lineLike(L) ? tol : 0)) return L;
   }
   return null;
 }
@@ -476,7 +477,7 @@ function newText(text, o = {}) {
 }
 function newShape(shape, o = {}) {
   const m = Math.min(W(), H());
-  return Object.assign({ id: lid(), type: 'shape', shape, name: o.name || 'Form', x: W() / 2, y: H() / 2, w: m * 0.3, h: m * 0.3, rot: 0, fill: '#ffffff', fillOp: shape === 'line' ? 0 : 1, stroke: '#ffffff', strokeW: shape === 'line' ? Math.round(m * 0.006) : 0, strokeOp: 1, style: 'solid', radius: 0, opacity: 1,
+  return Object.assign({ id: lid(), type: 'shape', shape, name: o.name || 'Form', x: W() / 2, y: H() / 2, w: m * 0.3, h: m * 0.3, rot: 0, fill: '#ffffff', fillOp: shape === 'line' || shape === 'arrow' ? 0 : 1, stroke: '#ffffff', strokeW: shape === 'line' ? Math.round(m * 0.006) : 0, strokeOp: 1, style: 'solid', radius: 0, opacity: 1,
     shadow: { on: false, color: '#000000', dx: 0, dy: Math.round(m * 0.006), blur: Math.round(m * 0.02), opacity: 0.45 }, locked: false, hidden: false }, o);
 }
 function addLayer(L, selectIt = true) { A.P.layers.push(L); if (selectIt) A.sel = { k: 'layer', id: L.id }; A.crop = false; changed(); }
@@ -542,6 +543,7 @@ function onDown(e) {
     const L = layerById(A.pickDetail); A.pickDetail = null; vp().classList.remove('picking');
     if (L && L.detail) { L.detail.x = clamp(p.x, 0, W()); L.detail.y = clamp(p.y, 0, H()); A.sel = { k: 'layer', id: L.id }; changed(); return; }
     if (L && L.shape === 'drawn') { L.x = clamp(p.x, 0, W()); L.y = clamp(p.y, 0, H()); A.sel = { k: 'layer', id: L.id }; changed(); return; }
+    if (L && L.shape === 'arrow') { const th = (L.rot || 0) * Math.PI / 180; L.x = p.x - Math.cos(th) * L.w / 2; L.y = p.y - Math.sin(th) * L.w / 2; A.sel = { k: 'layer', id: L.id }; changed(); return; }
   }
   if (h && A.sel && h.dataset.h === 'dk') { drag = { mode: 'detK', L: layerById(A.sel.id) }; return; }
   if (h && A.sel) {
@@ -653,7 +655,7 @@ function resizeLayer(d, p, shift, alt) {
   const vx = (p.x - A0.x) * c + (p.y - A0.y) * s, vy = -(p.x - A0.x) * s + (p.y - A0.y) * c;
   const k = center ? 2 : 1, min = 8 / A.view.z;
   let nw = hx ? Math.max(min, hx * vx * k) : d.w0, nh = hy ? Math.max(min, hy * vy * k) : d.h0;
-  const lock = (L.lockRatio && L.type !== 'text' && L.shape !== 'line') || shift;
+  const lock = (L.lockRatio && L.type !== 'text' && !lineLike(L)) || shift;
   if (lock && L.type !== 'text' && hx && hy) { const f = Math.max(nw / d.w0, nh / d.h0); nw = d.w0 * f; nh = d.h0 * f; }
   else if (lock && L.type !== 'text' && (hx || hy)) { if (hx) nh = d.h0 * nw / d.w0; else nw = d.w0 * nh / d.h0; }
   L.w = nw; if (L.type !== 'text') L.h = nh;

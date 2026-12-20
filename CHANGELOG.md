@@ -32,6 +32,9 @@ Første udgave af Collage som selvstændigt værktøj.
 - Ny collagetype rydder de gamle lag.
 - Gem spørger om projektnavn første gang.
 - Tegnet ring (tuschring) som detaljemarkering og som grafisk element; rød som standard med hurtigvalg af farve.
+- Tegnet pil i samme tuschstil som ringen, med bue og vend retning.
+- Favicon og ikon til hjemmeskærmen.
+- Rettet: streger i PDF-eksporten blev for tynde ved andre størrelser end 72 PPI × 1 (stregtykkelsen blev skaleret to gange).
 - På iPhone/iPad/Android kan eksporterede billeder gemmes direkte i Fotos via delingsmenuen.
 - Billeder ligger nu øverst i venstre panel og Billede i billede lige under (afviger bevidst fra kravspecifikationens rækkefølge).
 

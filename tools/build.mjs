@@ -14,6 +14,8 @@ let html = rd('src/index.html');
 html = html.replace('/*CSS*/', () => rd('src/style.css'))
   .replace('/*PDFLIB*/', () => safe(pdflib))
   .replace('/*JS*/', () => `/*! Collage ${VERSION} – Udviklet af RH */\n` + safe(js));
+const b64 = f => 'data:image/png;base64,' + readFileSync(join(root, f)).toString('base64');
+for (const n of [32, 64, 180]) html = html.replace(`/*ICON${n}*/`, () => b64(`assets/ikon-${n}.png`));
 const out = `collage-v${VERSION}.html`;
 writeFileSync(join(root, out), html);
 writeFileSync(join(root, 'index.html'), html);

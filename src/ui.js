@@ -98,13 +98,14 @@ const PIP_SVG = {
   overlap: '<rect class="bgr" width="60" height="40"/><rect class="c" x="8" y="7" width="26" height="19" transform="rotate(-6 21 16)"/><rect class="p" x="26" y="14" width="26" height="19" transform="rotate(5 39 23)"/>',
   slant: '<path class="c" d="M0 0H33L27 40H0z"/><path class="c" style="opacity:.7" d="M35 0H60V40H29z"/><circle class="p" cx="31" cy="20" r="8"/>',
   ring: '<rect class="c" width="60" height="40"/><path d="M24 9c6-3 15-1 17 6 2 8-6 13-13 12-7-1-10-7-7-13 2-3 6-5 11-5" fill="none" style="stroke:var(--tx)" stroke-width="2.2" stroke-linecap="round"/>',
+  arrow: '<rect class="c" width="60" height="40"/><path d="M18 31C24 22 32 15 41 12M34 10.5L41 12 38.5 18.5" fill="none" style="stroke:var(--tx)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
   free: '<rect class="bgr" width="60" height="40"/><rect class="c" x="5" y="5" width="20" height="14" transform="rotate(-5 15 12)"/><rect class="c" x="33" y="4" width="20" height="15" transform="rotate(4 43 11)"/><rect class="p" x="14" y="20" width="22" height="16" transform="rotate(3 25 28)"/><rect class="c" x="38" y="21" width="16" height="13" transform="rotate(-7 46 27)"/>',
 };
 const PIP = [
   ['single', 'Ét hovedbillede'],
   ['br', 'Lille billede nederst til højre'], ['bl', 'Lille billede nederst til venstre'], ['tr', 'Lille billede øverst til højre'], ['tl', 'Lille billede øverst til venstre'],
   ['center', 'Centreret billede'], ['circle', 'Cirkulært billede'], ['two', 'To mindre billeder'], ['three', 'Tre mindre billeder'],
-  ['detail', 'Forstørret detalje'], ['ring', 'Tegnet ring om en detalje (gennemsigtig indeni)'], ['overlap', 'Overlappende billeder'], ['slant', 'Skrå collage med indsat billede'], ['free', 'Frit layout med overlappende lag'],
+  ['detail', 'Forstørret detalje'], ['ring', 'Tegnet ring om en detalje (gennemsigtig indeni)'], ['arrow', 'Tegnet pil'], ['overlap', 'Overlappende billeder'], ['slant', 'Skrå collage med indsat billede'], ['free', 'Frit layout med overlappende lag'],
 ];
 function nextImg(skip = []) {
   const u = unusedImages().filter(i => !skip.includes(i));
@@ -128,8 +129,17 @@ function resetSingle() {
   A.P.cells = { [tree.id]: old && old.img === main ? old : defCell(main) };
   A.P.lineStyles = {}; A.P.hiddenDiv = {};
 }
+function newArrow() {
+  const m = Math.min(W(), H());
+  return newShape('arrow', { name: 'Tegnet pil', w: m * 0.34, h: 10, bend: 0.22, rot: -35, fillOp: 0, stroke: '#e3261c', strokeW: Math.round(m * 0.012) });
+}
 function applyPip(key) {
   const m = Math.min(W(), H()), mg = m * 0.04, P = A.P;
+  if (key === 'arrow') {
+    const L = newArrow(); addLayer(L); A.pickDetail = L.id; requestRender();
+    toast('Klik på det sted, pilen skal pege på. Pilen kan bagefter drejes, bues og flyttes.', '', 5000);
+    return;
+  }
   if (key === 'ring') {
     // Markering oven på det eksisterende – rydder intet
     const L = newShape('drawn', { name: 'Tegnet ring', w: m * 0.32, h: m * 0.36, fillOp: 0, stroke: '#e3261c', strokeW: Math.round(m * 0.012) });
@@ -328,6 +338,7 @@ function graphicsBody() {
     ['Buet linje', () => newShape('line', { name: 'Buet linje', w: W() * 0.4, h: 10, bend: 0.2 })],
     ['Rektangel', () => newShape('rect', { name: 'Rektangel', w: W() * 0.3, h: H() * 0.2 })],
     ['Cirkel', () => newShape('ellipse', { name: 'Cirkel' })],
+    ['Tegnet pil', () => newArrow()],
     ['Tegnet ring', () => newShape('drawn', { name: 'Tegnet ring', w: m() * 0.32, h: m() * 0.36, fillOp: 0, stroke: '#e3261c', strokeW: Math.round(m() * 0.012) })],
     ['Trekant', () => newShape('triangle', { name: 'Trekant' })],
   ];
@@ -485,11 +496,11 @@ function layerPanel(L) {
   const posRows = [
     row('X', numIn(() => round(toU(L.x), unitMM() ? 1 : 0), v => { L.x = fromU(v); }, { step: unitMM() ? 0.1 : 1, dec: 1 }), el('span', { class: 'unit' }, unitMM() ? 'mm' : 'px'),
       numIn(() => round(toU(L.y), unitMM() ? 1 : 0), v => { L.y = fromU(v); }, { step: unitMM() ? 0.1 : 1, dec: 1, label: 'Y' }), el('span', { class: 'unit' }, 'Y')),
-    row('Bredde', numIn(() => round(toU(L.w), 1), v => { const nw = Math.max(1, fromU(v)); if (L.lockRatio && L.type !== 'text' && L.shape !== 'line') L.h *= nw / L.w; L.w = nw; if (L.auto) L.auto = false; }, { step: 1, dec: 1, min: 1 }), el('span', { class: 'unit' }, unitMM() ? 'mm' : 'px'),
-      L.type === 'text' ? null : numIn(() => round(toU(L.h), 1), v => { const nh = Math.max(1, fromU(v)); if (L.lockRatio && L.type !== 'text' && L.shape !== 'line') L.w *= nh / L.h; L.h = nh; }, { step: 1, dec: 1, min: 1, label: 'Højde' }), L.type === 'text' ? null : el('span', { class: 'unit' }, 'H')),
+    row('Bredde', numIn(() => round(toU(L.w), 1), v => { const nw = Math.max(1, fromU(v)); if (L.lockRatio && L.type !== 'text' && !lineLike(L)) L.h *= nw / L.w; L.w = nw; if (L.auto) L.auto = false; }, { step: 1, dec: 1, min: 1 }), el('span', { class: 'unit' }, unitMM() ? 'mm' : 'px'),
+      L.type === 'text' || lineLike(L) ? null : numIn(() => round(toU(L.h), 1), v => { const nh = Math.max(1, fromU(v)); if (L.lockRatio && L.type !== 'text' && !lineLike(L)) L.w *= nh / L.h; L.h = nh; }, { step: 1, dec: 1, min: 1, label: 'Højde' }), L.type === 'text' || lineLike(L) ? null : el('span', { class: 'unit' }, 'H')),
     row('Rotation', ...rangeNum(() => round(L.rot || 0, 1), v => { L.rot = v; }, { min: -180, max: 180, step: 0.5, dec: 1, unit: '°' })),
   ];
-  if (L.type === 'image' || (L.type === 'shape' && L.shape !== 'line')) posRows.push(row('', chkIn('Lås proportioner', () => !!L.lockRatio, v => { L.lockRatio = v; })));
+  if (L.type === 'image' || (L.type === 'shape' && !lineLike(L))) posRows.push(row('', chkIn('Lås proportioner', () => !!L.lockRatio, v => { L.lockRatio = v; })));
   const pos9 = el('div', { class: 'pos9' });
   const names = ['Øverst til venstre', 'Øverst i midten', 'Øverst til højre', 'Midt til venstre', 'Centreret', 'Midt til højre', 'Nederst til venstre', 'Nederst i midten', 'Nederst til højre'];
   for (let i = 0; i < 9; i++) pos9.append(el('button', { type: 'button', title: names[i], 'aria-label': names[i], onclick: () => quickPlace(L, (i % 3) - 1, Math.floor(i / 3) - 1) }));
@@ -538,17 +549,20 @@ function layerPanel(L) {
     ]));
     out.push(section('l-pos', 'Placering', posRows));
   } else if (L.type === 'shape') {
-    const line = L.shape === 'line' || L.shape === 'drawn';
+    const line = lineLike(L) || L.shape === 'drawn';
     const rows = [];
     if (!line) rows.push(row('Form', selIn([['rect', 'Rektangel'], ['rounded', 'Afrundet rektangel'], ['ellipse', 'Ellipse/cirkel'], ['triangle', 'Trekant'], ['parallelogram', 'Parallelogram'], ['hexagon', 'Sekskant']], () => L.shape, v => { L.shape = v; })),
       row('Fyld', ...colorIn(() => L.fill, v => { L.fill = v; })), row('Fyld opacitet', ...rangeNum(() => Math.round(L.fillOp * 100), v => { L.fillOp = v / 100; }, { min: 0, max: 100, unit: '%' })));
-    rows.push(row(line ? 'Farve' : 'Kantfarve', ...colorIn(() => L.stroke, v => { L.stroke = v; })), L.shape === 'drawn' ? row('', quickColors(() => L.stroke, v => { L.stroke = v; })) : null,
+    rows.push(row(line ? 'Farve' : 'Kantfarve', ...colorIn(() => L.stroke, v => { L.stroke = v; })), L.shape === 'drawn' || L.shape === 'arrow' ? row('', quickColors(() => L.stroke, v => { L.stroke = v; })) : null,
       row(line ? 'Tykkelse' : 'Kanttykkelse', ...lenRange(() => L.strokeW, v => { L.strokeW = v; }, m * 0.05)),
       row(line ? 'Opacitet' : 'Kant opacitet', ...rangeNum(() => Math.round(L.strokeOp * 100), v => { L.strokeOp = v / 100; }, { min: 0, max: 100, unit: '%' })));
     if (L.shape === 'line') rows.push(row('Linjestil', segIn([['solid', 'Fuld'], ['dashed', 'Stiplet'], ['dotted', 'Prikket']], () => L.style, v => { L.style = v; })), row('Bue', ...rangeNum(() => Math.round((L.bend || 0) * 100), v => { L.bend = v / 100; }, { min: -50, max: 50, unit: '%' })));
-    else rows.push(row('Hjørneradius', ...lenRange(() => L.radius, v => { L.radius = v; }, m * 0.15)));
-    rows.push(row('Opacitet', ...rangeNum(() => Math.round(L.opacity * 100), v => { L.opacity = v / 100; }, { min: 0, max: 100, unit: '%' })));
-    out.push(section('l-shape', L.shape === 'drawn' ? 'Tegnet ring' : line ? 'Linje' : 'Form', rows));
+    else if (L.shape === 'arrow') rows.push(row('Bue', ...rangeNum(() => Math.round((L.bend || 0) * 100), v => { L.bend = v / 100; }, { min: -50, max: 50, unit: '%' })),
+      el('div', { class: 'btns' }, btn('Vend retning', () => { L.rot = ((L.rot || 0) + 180 + 180) % 360 - 180; L.bend = -(L.bend || 0); changed(); }, { title: 'Spidsen peger den anden vej' }), btn('Spejl buen', () => { L.bend = -(L.bend || 0); changed(); })),
+      el('div', { class: 'note' }, 'Træk i endehåndtagene for længden og i det runde håndtag for at dreje pilen.'));
+    else if (L.shape !== 'drawn') rows.push(row('Hjørneradius', ...lenRange(() => L.radius, v => { L.radius = v; }, m * 0.15)));
+    if (!line) rows.push(row('Opacitet', ...rangeNum(() => Math.round(L.opacity * 100), v => { L.opacity = v / 100; }, { min: 0, max: 100, unit: '%' })));
+    out.push(section('l-shape', L.shape === 'drawn' ? 'Tegnet ring' : L.shape === 'arrow' ? 'Tegnet pil' : line ? 'Linje' : 'Form', rows));
     out.push(section('l-pos', 'Placering og størrelse', posRows));
     out.push(section('l-sh', 'Skygge', shadowRows(L, m), { closed: true }));
   }
@@ -612,7 +626,7 @@ function renderLayers() {
   const layers = [...A.P.layers].reverse();
   if (layers.length) body.push(el('div', { class: 'lyg' }, 'Frie lag'));
   for (const L of layers) {
-    const r = rowFor(L.name || L.type, L.type === 'image' ? 'image' : L.type === 'text' ? 'text' : (L.shape === 'line' ? 'line' : 'shape'), sel && sel.k === 'layer' && sel.id === L.id, () => select({ k: 'layer', id: L.id }),
+    const r = rowFor(L.name || L.type, L.type === 'image' ? 'image' : L.type === 'text' ? 'text' : (lineLike(L) ? 'line' : 'shape'), sel && sel.k === 'layer' && sel.id === L.id, () => select({ k: 'layer', id: L.id }),
       [ib(L.hidden ? 'eyeoff' : 'eye', () => { L.hidden = !L.hidden; changed(); }, L.hidden ? 'Vis' : 'Skjul', L.hidden), ib(L.locked ? 'lock' : 'unlock', () => { L.locked = !L.locked; changed(); }, L.locked ? 'Lås op' : 'Lås', !L.locked)],
       { drag: true, rename: v => { if (v.trim()) L.name = v.trim().slice(0, 80); changed(); } });
     r.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-collage-layer', L.id); });

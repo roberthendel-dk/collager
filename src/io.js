@@ -349,7 +349,7 @@ function sanitizeProject(p, imgOk) {
       const bg = L.bg || {};
       P.layers.push({ ...base, type: 'text', text: str(L.text, '', 5000), font: R.FONTS[L.font] ? L.font : 'Helvetica', size: num(L.size, 40, 1, 1e5), weight: L.weight >= 600 ? 700 : 400, color: col(L.color, '#ffffff'), lh: num(L.lh, 1.2, 0.5, 5), align: ['left', 'center', 'right'].includes(L.align) ? L.align : 'left', auto: !!L.auto, bg: { color: col(bg.color, '#000000'), opacity: num(bg.opacity, 0, 0, 1), pad: num(bg.pad, 0, 0, 1e5) } });
     } else if (L.type === 'shape') {
-      const shapes = ['rect', 'rounded', 'ellipse', 'triangle', 'parallelogram', 'hexagon', 'line', 'circle', 'square', 'drawn'];
+      const shapes = ['rect', 'rounded', 'ellipse', 'triangle', 'parallelogram', 'hexagon', 'line', 'circle', 'square', 'drawn', 'arrow'];
       P.layers.push({ ...base, type: 'shape', shape: shapes.includes(L.shape) ? L.shape : 'rect', h: num(L.h, 100, 0, 1e6), fill: col(L.fill, '#ffffff'), fillOp: num(L.fillOp, 1, 0, 1), stroke: col(L.stroke, '#ffffff'), strokeW: num(L.strokeW, 0, 0, 1e5), strokeOp: num(L.strokeOp, 1, 0, 1), style: ['solid', 'dashed', 'dotted'].includes(L.style) ? L.style : 'solid', radius: num(L.radius, 0, 0, 1e5), bend: num(L.bend, 0, -0.5, 0.5), lockRatio: !!L.lockRatio, shadow });
     }
   }

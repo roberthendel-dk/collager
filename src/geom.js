@@ -329,6 +329,30 @@ const G = (() => {
     }
     return out;
   }
+  // Tegnet pil (som med tusch): let bølget bue fra venstre til højre med åbent pilehoved i enden
+  function drawnArrow(w, bend, sw, seed = 1) {
+    const r = rng(seed), p1 = r() * 6, amp = w * 0.006, N = 28, pts = [];
+    const bq = -2 * (bend || 0) * w;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, u = 1 - t;
+      const x = -w / 2 * u * u + 0 * 2 * u * t + w / 2 * t * t;
+      const y = 2 * u * t * bq;
+      const wob = Math.sin(t * Math.PI) * amp * Math.sin(t * 7 + p1);
+      pts.push({ x, y: y + wob });
+    }
+    const out = [['M', pts[0].x, pts[0].y]];
+    for (let i = 0; i < N; i++) {
+      const q0 = pts[i - 1] || pts[i], q1 = pts[i], q2 = pts[i + 1], q3 = pts[i + 2] || q2;
+      out.push(['C', q1.x + (q2.x - q0.x) / 6, q1.y + (q2.y - q0.y) / 6, q2.x - (q3.x - q1.x) / 6, q2.y - (q3.y - q1.y) / 6, q2.x, q2.y]);
+    }
+    // pilehoved langs tangenten i enden
+    const tip = pts[N], prev = pts[N - 2];
+    const a = Math.atan2(tip.y - prev.y, tip.x - prev.x), hl = Math.max(sw * 4, w * 0.14), sp = 0.55;
+    const wing = s => ({ x: tip.x - Math.cos(a + s * sp) * hl, y: tip.y - Math.sin(a + s * sp) * hl });
+    const w1 = wing(1), w2 = wing(-1);
+    out.push(['M', w1.x, w1.y], ['L', tip.x, tip.y], ['L', w2.x, w2.y]);
+    return out;
+  }
   function txPath(path, m) {
     return path.map(c => {
       if (c[0] === 'Z') return c;
@@ -376,5 +400,5 @@ const G = (() => {
   }
 
   return { M, area, bbox, clip, offsetPoly, pointInPoly, segDist, lineInPoly, splitLine, rectPoly, leaves, splits, findNode,
-    computeLayout, validLayout, curvePoints, drawnEllipse, seedOf, polyPath, ellipsePath, shapePath, txPath, pathPoints, pathToSvg, imageMatrix, matrixScale, clampFocus };
+    computeLayout, validLayout, curvePoints, drawnEllipse, drawnArrow, seedOf, polyPath, ellipsePath, shapePath, txPath, pathPoints, pathToSvg, imageMatrix, matrixScale, clampFocus };
 })();

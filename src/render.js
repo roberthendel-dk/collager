@@ -211,7 +211,10 @@ const R = (() => {
           bg: L.bg && L.bg.opacity > 0 ? { color: col(L.bg.color), opacity: L.bg.opacity } : null });
       } else if (L.type === 'shape') {
         const sh = L.shadow && L.shadow.on ? { ...L.shadow, color: col(L.shadow.color) } : null;
-        if (L.shape === 'drawn') {
+        if (L.shape === 'arrow') {
+          const d = G.txPath(G.drawnArrow(L.w, L.bend || 0, L.strokeW, G.seedOf(L.id)), base);
+          dl.push({ t: 'path', key: 'layer:' + L.id, d, stroke: col(L.stroke), strokeW: L.strokeW, strokeOp: (L.strokeOp ?? 1) * op, cap: 'round', join: 'round', shadow: sh });
+        } else if (L.shape === 'drawn') {
           const d = G.txPath(G.drawnEllipse(L.w / 2, L.h / 2, G.seedOf(L.id)), base);
           dl.push({ t: 'path', key: 'layer:' + L.id, d, stroke: col(L.stroke), strokeW: L.strokeW, strokeOp: (L.strokeOp ?? 1) * op, cap: 'round', join: 'round', shadow: sh });
         } else if (L.shape === 'line') {
@@ -474,11 +477,14 @@ const R = (() => {
         const opts = { x: 0, y: H * k, scale: k };
         if (p.fill) { opts.color = C(p.fill); opts.opacity = p.fillOp ?? 1; }
         if (p.stroke && p.strokeW > 0) {
-          opts.borderColor = C(p.stroke); opts.borderWidth = p.strokeW * k; opts.borderOpacity = p.strokeOp ?? 1;
-          if (p.dash) opts.borderDashArray = p.dash.map(v => v * k);
+          opts.borderColor = C(p.stroke); opts.borderWidth = p.strokeW; opts.borderOpacity = p.strokeOp ?? 1;
+          if (p.dash) opts.borderDashArray = p.dash;
           opts.borderLineCap = p.cap === 'round' ? PL.LineCapStyle.Round : PL.LineCapStyle.Butt;
         }
+        const rj = p.join === 'round' && PL.setLineJoin && PL.LineJoinStyle;
+        if (rj) page.pushOperators(pushGraphicsState(), PL.setLineJoin(PL.LineJoinStyle.Round));
         page.drawSvgPath(G.pathToSvg(p.d), opts);
+        if (rj) page.pushOperators(popGraphicsState());
       } else if (p.t === 'text') {
         const fam = (FONTS[p.font] || FONTS.Helvetica).pdf, f = await font(fam, p.weight >= 600);
         const cs = new Set(f.getCharacterSet ? f.getCharacterSet() : []);
